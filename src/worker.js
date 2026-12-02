@@ -759,9 +759,15 @@ export default {
       try {
         await ensureSchema(env);
         ctx.waitUntil(maybePrune(env));
-      } catch (_) {
-        return jsonRes({ error: 'Database unavailable.' }, 503);
+      } catch (err) {
+        return jsonRes({
+          error: 'Database unavailable.',
+          detail: String((err && err.message) || err),
+          dbBound: Boolean(env && env.DB),
+          bindings: Object.keys(env || {}).filter((k) => env[k] && typeof env[k] === 'object')
+        }, 503);
       }
+
 
       if (method === 'GET' && path === '/api/v1/health') {
         return jsonRes({
