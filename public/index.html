@@ -1,339 +1,167 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Gorgeous Look Makeover (G L Makeover) — Bridal &amp; Party Makeup in Manhari, Farrukhabad</title>
-  <meta name="description" content="Bridal, engagement, and party makeup studio in Manhari, Farrukhabad. View real bridal photography, transparent packages, and reserve your wedding date on WhatsApp.">
-  <meta name="theme-color" content="#FAF8F4">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/tokens.css?v=3">
-  <link rel="stylesheet" href="/css/styles.css?v=3">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gorgeous Look Makeover (G L Makeover) — Bridal Makeup Atelier, Manhari, Farrukhabad</title>
+  <meta name="description" content="Gorgeous Look Makeover (G L Makeover) in Manhari, Farrukhabad — HD &amp; Airbrush bridal makeup, reception glam, floral hairstyling, and direct WhatsApp slot booking." />
+  <meta name="theme-color" content="#1A1215" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231A1215'/%3E%3Cellipse cx='32' cy='31' rx='16' ry='20' fill='none' stroke='%23DFB98A' stroke-width='3'/%3E%3Ccircle cx='32' cy='31' r='4.5' fill='%23FAF8F4'/%3E%3Cline x1='20' y1='54' x2='44' y2='54' stroke='%23DFB98A' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('js-motion');
+    }
+  </script>
+  <link rel="stylesheet" href="/assets/styles.css?v=1" />
 </head>
 <body>
-  <!-- Unified Sticky 2-Row Header: 15% Seasonal Offer + Primary Navigation (Zero Overlap) -->
-  <header id="siteHeader" class="site-header">
-    <div id="offerBar" class="offer-bar">
-      <div class="container offer-bar-inner">
-        <p id="offerText" class="offer-bar-text">15% off on advance Bridal &amp; Engagement bookings this wedding season.</p>
-        <button type="button" id="offerCta" class="offer-bar-link" data-scroll="booking">Check Bridal Dates</button>
-      </div>
-    </div>
+  <div id="route-bar" class="route-bar" aria-hidden="true"></div>
 
-    <div class="container nav-row">
-      <a href="#home" class="brand-link" data-scroll="home">
-        <span class="brand-monogram" aria-hidden="true">GL</span>
-        <span>
-          <span id="navBrand" class="brand-name">Gorgeous Look Makeover</span>
-          <span id="navCity" class="brand-loc">Manhari, Farrukhabad</span>
+  <!-- Persistent Floating Top Navigation Pill & Packages / Book Slot CTAs -->
+  <header class="top-header" role="banner">
+    <nav class="nav-pill" aria-label="Primary navigation">
+      <a class="brand-link" href="#/" aria-label="Gorgeous Look Makeover Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DFB98A" stroke-width="1.8"><ellipse cx="12" cy="11" rx="6.5" ry="8"/><line x1="7" y1="21" x2="17" y2="21"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" id="shell-brand-name">Gorgeous Look Makeover</span>
+          <span class="brand-sub">G L Makeover · Manhari, Farrukhabad</span>
         </span>
       </a>
 
-      <nav class="nav-links" aria-label="Primary navigation">
-        <button type="button" class="nav-link is-active" data-scroll="home">Home</button>
-        <button type="button" class="nav-link" data-scroll="gallery">Bridal Lookbook</button>
-        <button type="button" class="nav-link" data-scroll="packages">Packages</button>
-        <button type="button" class="nav-link" data-scroll="booking">Book Date</button>
-      </nav>
+      <div class="nav-links">
+        <a class="nav-link" data-route="/" href="#/">Home</a>
+        <a class="nav-link" data-route="/gallery" href="#/gallery">Lookbook</a>
+        <a class="nav-link" data-route="/about" href="#/about">About &amp; Kit</a>
+        <a class="nav-link" data-route="/plans" href="#/plans">Packages</a>
+      </div>
 
       <div class="nav-actions">
-        <button type="button" class="btn btn-primary btn-sm desktop-only" data-scroll="booking">Reserve Slot</button>
-        <a href="/admin" class="btn btn-secondary btn-sm desktop-only">Admin</a>
-        <button type="button" id="menuBtn" class="menu-btn" aria-label="Open menu" aria-expanded="false">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-            <path d="M4 7h16M4 12h16M4 17h16"/>
-          </svg>
+        <a class="pill-plans-btn" data-route="/plans" href="#/plans">
+          <span class="offer-dot" id="nav-offer-dot" aria-hidden="true"></span>
+          <span id="nav-plans-label">Packages · Offer</span>
+        </a>
+        <a class="pill-book-btn" data-route="/booking" href="#/booking">Book Slot</a>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         </button>
       </div>
-    </div>
+    </nav>
   </header>
 
-  <!-- Mobile Drawer -->
-  <div id="mobileDrawer" class="drawer" aria-hidden="true">
-    <div class="drawer-backdrop" data-close-drawer></div>
-    <div class="drawer-panel" role="dialog" aria-label="Mobile menu">
-      <div class="drawer-head">
-        <strong id="drawerBrand">G L Makeover</strong>
-        <button type="button" class="btn btn-secondary btn-sm" data-close-drawer>Close</button>
+  <!-- Mobile Slide-Over Sheet -->
+  <div id="drawer-backdrop" class="mobile-drawer-backdrop" aria-hidden="true"></div>
+  <aside id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu" aria-hidden="true">
+    <div>
+      <div class="drawer-header">
+        <span class="brand-name">Gorgeous Look Makeover</span>
+        <button type="button" class="drawer-close" id="drawer-close" aria-label="Close menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <button type="button" class="nav-link" data-scroll="home">Home</button>
-      <button type="button" class="nav-link" data-scroll="gallery">Bridal Lookbook</button>
-      <button type="button" class="nav-link" data-scroll="packages">Packages</button>
-      <button type="button" class="nav-link" data-scroll="booking">Book Date</button>
-      <a href="/admin" class="btn btn-secondary" style="margin-top:16px;">Owner Admin Panel</a>
-      <button type="button" class="btn btn-primary" data-scroll="booking">Reserve Wedding Date</button>
-    </div>
-  </div>
-
-  <main>
-    <!-- ==================== HERO ==================== -->
-    <section id="home" class="hero">
-      <div class="container hero-grid">
-        <div>
-          <span class="eyebrow">Manhari, Farrukhabad</span>
-          <h1 class="h1-title">Real bridal makeup that looks like skin in person and on camera.</h1>
-          <p id="heroTagline" class="lead">Bridal, engagement, and party makeup in Manhari, Farrukhabad with skin-true finish, secure jewellery setting, and neat double-dupatta draping.</p>
-          <div class="hero-actions">
-            <button type="button" class="btn btn-primary" data-scroll="booking">Check Your Wedding Date</button>
-            <button type="button" class="btn btn-secondary" data-scroll="gallery">View Real Brides</button>
-          </div>
-          <div class="hero-metrics tabular">
-            <div>
-              <span class="metric-val">Rs. 2,999</span>
-              <span class="metric-lbl">Party Makeup Starts</span>
-            </div>
-            <div>
-              <span class="metric-val">Rs. 14,999</span>
-              <span class="metric-lbl">Signature HD Bridal</span>
-            </div>
-            <div>
-              <span class="metric-val">Rs. 22,999</span>
-              <span class="metric-lbl">Luxury Airbrush Bridal</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Real Bridal Photography Triptych (Zero AI Models) -->
-        <div class="hero-triptych">
-          <div class="editorial-frame" data-open-look="0">
-            <img src="/images/bridal-signature.webp" alt="Signature Red Lehenga Bridal look by Gorgeous Look Makeover">
-            <div class="frame-caption-bar">
-              <span class="frame-caption-title">Signature Red Bridal</span>
-              <span class="frame-caption-sub">Real G L Makeover Bride</span>
-            </div>
-          </div>
-          <div class="hero-side-stack">
-            <div class="editorial-frame" data-open-look="1">
-              <img src="/images/bridal-classic-red.webp" alt="Classic Red and Emerald Bridal look by Gorgeous Look Makeover">
-            </div>
-            <div class="editorial-frame" data-open-look="2">
-              <img src="/images/bridal-rani-pink.webp" alt="Rani Pink and Kaleere Bridal look by Gorgeous Look Makeover">
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== REAL BRIDAL LOOKBOOK (9 HD PORTRAITS) ==================== -->
-    <section id="gallery" class="section section-tint">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">Real Studio Work</span>
-            <h2 class="h2-title">Bridal and party lookbook</h2>
-            <p class="lead" style="margin-bottom:0;">Every photograph below is real client work from G L Makeover. Tap any portrait to inspect skin finish, eye work, and draping full size.</p>
-          </div>
-          <div class="filter-row" role="group" aria-label="Filter lookbook">
-            <button type="button" class="filter-pill is-active" data-cat="all">All Looks</button>
-            <button type="button" class="filter-pill" data-cat="bridal">Bridal</button>
-            <button type="button" class="filter-pill" data-cat="engagement">Engagement</button>
-            <button type="button" class="filter-pill" data-cat="party">Party</button>
-          </div>
-        </div>
-
-        <div id="lookbookGrid" class="lookbook-grid"></div>
-      </div>
-    </section>
-
-    <!-- ==================== PACKAGES & ADD-ONS ==================== -->
-    <section id="packages" class="section section-dark">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">Transparent Pricing</span>
-            <h2 class="h2-title">Makeup packages and add-ons</h2>
-            <p class="lead" style="margin-bottom:0;">Clear rates with skin prep, lashes, hairstyling, and draping included. Select any package to pre-fill your booking inquiry.</p>
-          </div>
-          <a id="packagesWaBtn" href="https://wa.me/916307855239" target="_blank" rel="noopener" class="btn btn-wa">Ask on WhatsApp</a>
-        </div>
-
-        <div id="plansGrid" class="plans-grid"></div>
-
-        <div style="margin-top:48px;">
-          <h3 class="h3-title" style="color:var(--ink-on-dark);">Optional add-ons</h3>
-          <div id="addonsGrid" class="addons-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== HOW BOOKING WORKS (ZERO FAKE REVIEWS) ==================== -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">Studio Process</span>
-            <h2 class="h2-title">How your bridal appointment runs</h2>
-          </div>
-        </div>
-
-        <div class="process-grid">
-          <div class="process-card">
-            <span class="step-num">01 / DATE CHECK</span>
-            <h3 class="h3-title">Confirm availability</h3>
-            <p class="lead" style="margin-bottom:0;font-size:var(--fs-14);">Submit your wedding or function date below. We confirm slot timing directly on WhatsApp and hold one primary bride per time window.</p>
-          </div>
-          <div class="process-card">
-            <span class="step-num">02 / LOOK PLANNING</span>
-            <h3 class="h3-title">Match outfit and lighting</h3>
-            <p class="lead" style="margin-bottom:0;font-size:var(--fs-14);">Share your lehenga, jewellery, and venue lighting (daylight or evening hall) so undertone, blush, and eye depth stay balanced.</p>
-          </div>
-          <div class="process-card">
-            <span class="step-num">03 / STUDIO FINISH</span>
-            <h3 class="h3-title">Prep, makeup, and draping</h3>
-            <p class="lead" style="margin-bottom:0;font-size:var(--fs-14);">Full skin prep, long-wear HD or airbrush base, hairstyling, jewellery pinning, and double-dupatta setting completed on schedule.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== BOOKING & AVAILABILITY ==================== -->
-    <section id="booking" class="section section-tint">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow">Reservations</span>
-            <h2 class="h2-title">Book your wedding or party date</h2>
-            <p class="lead" style="margin-bottom:0;">Fill in your date and package to check studio availability and send a pre-filled confirmation message to WhatsApp.</p>
-          </div>
-        </div>
-
-        <div class="booking-grid">
-          <form id="bookingForm" class="surface-card" novalidate>
-            <div class="form-grid">
-              <div class="field">
-                <label class="label" for="bName">Full Name</label>
-                <input id="bName" class="input" type="text" required placeholder="Your name">
-              </div>
-              <div class="field">
-                <label class="label" for="bPhone">WhatsApp Number</label>
-                <input id="bPhone" class="input tabular" type="tel" required placeholder="10-digit mobile number">
-              </div>
-              <div class="field">
-                <label class="label" for="bDate">Event Date</label>
-                <input id="bDate" class="input tabular" type="date" required>
-              </div>
-              <div class="field">
-                <label class="label" for="bEventType">Occasion</label>
-                <select id="bEventType" class="select">
-                  <option value="Bridal Makeup">Bridal Makeup</option>
-                  <option value="Engagement / Ring Ceremony">Engagement / Ring Ceremony</option>
-                  <option value="Reception Makeup">Reception Makeup</option>
-                  <option value="Party Makeup">Party Makeup</option>
-                </select>
-              </div>
-              <div class="field is-full">
-                <label class="label" for="bPlan">Select Package</label>
-                <select id="bPlan" class="select"></select>
-              </div>
-              <div class="field is-full">
-                <span class="label">Optional Add-Ons</span>
-                <div id="bAddonsHost" class="addon-checks"></div>
-              </div>
-              <div class="field is-full">
-                <label class="label" for="bNotes">Outfit Color, Venue, or Timing Notes (Optional)</label>
-                <textarea id="bNotes" class="textarea" placeholder="Example: Red lehenga, ready by 7:00 PM"></textarea>
-              </div>
-            </div>
-
-            <div id="dateWarning" class="date-alert" hidden></div>
-
-            <div class="estimate-bar">
-              <div>
-                <span style="display:block;font-size:var(--fs-12);font-weight:700;color:var(--brand);">ESTIMATED PACKAGE TOTAL</span>
-                <span id="estSummary" style="font-size:var(--fs-14);color:var(--ink-secondary);">Select a package to see total</span>
-              </div>
-              <strong id="estTotal" class="tabular" style="font-size:var(--fs-20);color:var(--brand);">Rs. 14,999</strong>
-            </div>
-
-            <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:24px;">
-              <button type="submit" id="bSubmitBtn" class="btn btn-primary">Confirm Inquiry &amp; Open WhatsApp</button>
-            </div>
-
-            <div id="bSuccessBox" hidden style="margin-top:16px;padding:16px;border-radius:var(--radius-sm);background:#E7F4ED;border:1px solid #14633E;">
-              <strong id="bRefLabel" style="display:block;color:#14633E;margin-bottom:8px;">Inquiry Saved</strong>
-              <a id="bWaFollowLink" href="https://wa.me/916307855239" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Send Details on WhatsApp</a>
-            </div>
-          </form>
-
-          <div class="surface-card info-list">
-            <h3 class="h3-title">Studio details</h3>
-            <div class="info-item">
-              <span class="info-k">Studio Address</span>
-              <div id="infoAddress" class="info-v">Manhari, Farrukhabad, Uttar Pradesh</div>
-            </div>
-            <div class="info-item">
-              <span class="info-k">WhatsApp &amp; Phone</span>
-              <div id="infoPhone" class="info-v tabular">+91 63078 55239</div>
-            </div>
-            <div class="info-item">
-              <span class="info-k">Studio Hours</span>
-              <div id="infoHours" class="info-v">Mon-Sun: 10:00 AM - 8:30 PM (Early bridal slots available on request)</div>
-            </div>
-            <div class="info-item">
-              <span class="info-k">Blocked Bridal Dates</span>
-              <div id="bookedDatesDisplay" style="font-size:var(--fs-14);color:var(--ink-secondary);">All upcoming dates currently open.</div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;">
-              <a id="infoWaBtn" href="https://wa.me/916307855239" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Chat on WhatsApp</a>
-              <a id="infoMapsBtn" href="https://maps.google.com/?q=Manhari+Farrukhabad+Uttar+Pradesh" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open Google Maps</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Fullscreen Lookbook Lightbox -->
-  <div id="lightboxModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Full size bridal look">
-    <div class="lightbox-card">
-      <img id="lbImg" class="lightbox-img" alt="Selected bridal look">
-      <div class="lightbox-foot">
-        <div>
-          <strong id="lbTitle" style="display:block;font-size:var(--fs-16);"></strong>
-          <span id="lbCaption" style="font-size:var(--fs-12);color:var(--ink-on-dark-muted);"></span>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="lbPrev" class="btn btn-secondary btn-sm">Prev</button>
-          <button type="button" id="lbNext" class="btn btn-secondary btn-sm">Next</button>
-          <button type="button" id="lbClose" class="btn btn-primary btn-sm">Close</button>
-        </div>
+      <div class="drawer-nav">
+        <a class="drawer-link" data-route="/" href="#/"><span>Home</span><span>→</span></a>
+        <a class="drawer-link" data-route="/gallery" href="#/gallery"><span>Bridal Lookbook</span><span>→</span></a>
+        <a class="drawer-link" data-route="/about" href="#/about"><span>About &amp; Luxury Kit</span><span>→</span></a>
+        <a class="drawer-link" data-route="/plans" href="#/plans"><span>Makeup Packages &amp; Add-Ons</span><span>→</span></a>
+        <a class="drawer-link" data-route="/booking" href="#/booking"><span>Check Date &amp; Book Slot</span><span>→</span></a>
+        <a class="drawer-link" data-route="/admin" href="#/admin"><span>Atelier Admin</span><span>→</span></a>
       </div>
     </div>
-  </div>
+    <div>
+      <p id="drawer-contact-line" style="font-size:0.84rem;color:var(--taupe);margin:0 0 12px;">Manhari, Farrukhabad · +91 63078 55239</p>
+      <a class="btn btn-rosegold" style="width:100%;" href="#/booking">Book Bridal Slot on WhatsApp</a>
+    </div>
+  </aside>
 
-  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+  <!-- Main Multi-Page View Shell -->
+  <main id="view-root" class="view-shell is-idle" tabindex="-1"></main>
 
-  <footer class="site-footer">
+  <!-- Velvet Espresso Footer -->
+  <footer class="site-footer" role="contentinfo">
     <div class="container">
       <div class="footer-grid">
-        <div>
-          <strong id="footBrand" style="font-size:var(--fs-16);">Gorgeous Look Makeover</strong>
-          <p id="footTag" style="margin:8px 0 0;font-size:var(--fs-14);color:var(--ink-muted);max-width:36ch;">Bridal, engagement, and party makeup in Manhari, Farrukhabad.</p>
+        <div class="footer-col">
+          <h4>Gorgeous Look Makeover (G L Makeover)</h4>
+          <p>HD &amp; Airbrush bridal makeup, reception glamour, sunlit Haldi dewy looks, floral hairstyling, and double dupatta draping from Manhari, Farrukhabad.</p>
+          <p id="footer-phone-line" style="color:var(--rosegold);margin-top:12px;">+91 63078 55239 · Daily 10:00 AM – 8:30 PM</p>
         </div>
-        <div>
-          <strong style="display:block;font-size:var(--fs-14);margin-bottom:8px;">Navigate</strong>
-          <div style="display:flex;flex-direction:column;gap:8px;font-size:var(--fs-14);color:var(--ink-secondary);">
-            <a href="#gallery" data-scroll="gallery">Bridal Lookbook</a>
-            <a href="#packages" data-scroll="packages">Packages &amp; Rates</a>
-            <a href="#booking" data-scroll="booking">Book Wedding Date</a>
-            <a href="/admin">Owner Admin Panel</a>
-          </div>
+        <div class="footer-col footer-links">
+          <h4>Explore</h4>
+          <a href="#/">Home</a>
+          <a href="#/gallery">Bridal Lookbook</a>
+          <a href="#/about">About &amp; Luxury Kit</a>
+          <a href="#/plans">Makeup Packages &amp; Add-Ons</a>
+          <a href="#/booking">Check Date &amp; Book Slot</a>
         </div>
-        <div>
-          <strong style="display:block;font-size:var(--fs-14);margin-bottom:8px;">Contact</strong>
-          <div id="footAddr" style="font-size:var(--fs-14);color:var(--ink-muted);">Manhari, Farrukhabad, Uttar Pradesh</div>
-          <div id="footPhone" class="tabular" style="font-size:var(--fs-14);font-weight:700;color:var(--brand);margin-top:8px;">+91 63078 55239</div>
+        <div class="footer-col footer-links">
+          <h4>Atelier Access</h4>
+          <a href="#/admin">Admin Command Center</a>
+          <a id="footer-wa-link" href="https://wa.me/916307855239" target="_blank" rel="noopener noreferrer">Direct WhatsApp Enquiry</a>
+          <a href="https://www.google.com/maps/search/?api=1&query=G+L+makeover+Manhari+Farrukhabad" target="_blank" rel="noopener noreferrer">Manhari Studio Directions</a>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; <span id="footYear">2026</span> <span id="footBrandCopy">Gorgeous Look Makeover</span>.</span>
-        <span>Built by web0studio</span>
+        <span>© 2026 Gorgeous Look Makeover, Manhari, Farrukhabad. All rights reserved.</span>
+        <span>Web by web0studio</span>
       </div>
     </div>
   </footer>
 
-  <script type="module" src="/js/app.js?v=3"></script>
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="mobile-tabbar" aria-label="Quick mobile navigation">
+    <a class="tab-item" data-route="/" href="#/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+      <span>Home</span>
+    </a>
+    <a class="tab-item" data-route="/gallery" href="#/gallery">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span>Looks</span>
+    </a>
+    <a class="tab-item" data-route="/about" href="#/about">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span>Kit</span>
+    </a>
+    <a class="tab-item" data-route="/plans" href="#/plans">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+      <span>Plans</span>
+    </a>
+    <a class="tab-item" data-route="/booking" href="#/booking">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Book</span>
+    </a>
+  </nav>
+
+  <!-- Fullscreen Swipeable Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Fullscreen lookbook viewer">
+    <div class="lightbox-top">
+      <span id="lb-counter" style="font-size:0.88rem;color:var(--rosegold);font-weight:600;">01 / 09</span>
+      <button type="button" id="lb-close" class="drawer-close" aria-label="Close fullscreen viewer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="lightbox-stage">
+      <button type="button" id="lb-prev" class="lb-arrow prev" aria-label="Previous look">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <img id="lb-img" class="lightbox-img" src="" alt="" />
+      <button type="button" id="lb-next" class="lb-arrow next" aria-label="Next look">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="lightbox-bottom">
+      <div>
+        <strong id="lb-title" style="font-family:var(--font-display);font-size:1.35rem;font-weight:500;"></strong>
+        <div id="lb-meta" style="font-size:0.84rem;color:var(--taupe);"></div>
+      </div>
+      <button type="button" id="lb-book" class="btn btn-rosegold" style="min-height:42px;padding:0 18px;font-size:0.86rem;">Book This Makeup Look</button>
+    </div>
+  </div>
+
+  <script type="module" src="/assets/app.js?v=1"></script>
 </body>
 </html>
