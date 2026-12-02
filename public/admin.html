@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Owner Admin — Gorgeous Look Makeover</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css?v=3">
+  <link rel="stylesheet" href="/css/styles.css?v=3">
+  <link rel="stylesheet" href="/css/admin.css?v=3">
+</head>
+<body class="admin-body">
+  <header class="admin-bar">
+    <div class="container admin-bar-inner">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <a href="/" class="btn btn-secondary btn-sm">View Live Site</a>
+        <strong>G L Makeover Admin</strong>
+        <span id="dbStatusBadge" class="db-badge">Checking DB</span>
+      </div>
+      <div id="adminLogoutWrap" style="display:none;">
+        <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="loginSection" class="login-wrap">
+    <form id="loginForm" class="login-box">
+      <span class="eyebrow">Owner Access</span>
+      <h1 class="h2-title" style="margin-bottom:8px;">Sign in</h1>
+      <p class="lead" style="font-size:var(--fs-14);">Manage bridal packages, wedding slot calendar, seasonal 15% offer strip, lookbook photos, and WhatsApp leads.</p>
+      <div class="field" style="margin-bottom:16px;">
+        <label class="label" for="passInput">Admin Passcode</label>
+        <input id="passInput" class="input" type="password" required placeholder="Default: glmakeover2026">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Unlock Admin Panel</button>
+      <p id="loginErr" style="color:var(--danger);font-size:var(--fs-14);font-weight:600;margin:8px 0 0;" hidden></p>
+    </form>
+  </main>
+
+  <main id="workspaceSection" class="container" style="padding:24px 0 64px;display:none;">
+    <div class="admin-kpi-grid tabular">
+      <div class="kpi-box"><div id="kLeads" class="kpi-num">0</div><div class="kpi-lbl">Pending Inquiries</div></div>
+      <div class="kpi-box"><div id="kDates" class="kpi-num">0</div><div class="kpi-lbl">Blocked Bridal Dates</div></div>
+      <div class="kpi-box"><div id="kPhotos" class="kpi-num">0</div><div class="kpi-lbl">Lookbook Photos</div></div>
+      <div class="kpi-box"><div id="kPlans" class="kpi-num">0</div><div class="kpi-lbl">Active Packages</div></div>
+    </div>
+
+    <nav class="admin-tabs" role="tablist">
+      <button type="button" class="filter-pill is-active" data-tab="bookings">Bridal Leads</button>
+      <button type="button" class="filter-pill" data-tab="dates">Slot Calendar</button>
+      <button type="button" class="filter-pill" data-tab="media">Lookbook Photos</button>
+      <button type="button" class="filter-pill" data-tab="plans">Packages &amp; Rates</button>
+      <button type="button" class="filter-pill" data-tab="settings">Offer Strip &amp; Store Info</button>
+    </nav>
+
+    <section id="tab-bookings" class="admin-panel is-active">
+      <div id="adminBookingsHost" class="row-stack"></div>
+    </section>
+
+    <section id="tab-dates" class="admin-panel">
+      <form id="dateForm" class="surface-card" style="margin-bottom:24px;max-width:640px;">
+        <h2 class="h3-title">Block a busy wedding date</h2>
+        <div class="form-grid" style="margin-top:16px;">
+          <div class="field"><label class="label" for="dDate">Date</label><input id="dDate" class="input tabular" type="date" required></div>
+          <div class="field"><label class="label" for="dStatus">Status</label><select id="dStatus" class="select"><option value="booked">Fully Booked</option><option value="limited">Limited Slots</option></select></div>
+          <div class="field is-full"><label class="label" for="dNote">Note (Optional)</label><input id="dNote" class="input" type="text" placeholder="Example: Evening bridal slot full"></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:16px;">Save Date Status</button>
+      </form>
+      <div id="adminDatesHost" class="row-stack"></div>
+    </section>
+
+    <section id="tab-media" class="admin-panel">
+      <form id="mediaForm" class="surface-card" style="max-width:640px;">
+        <h2 class="h3-title">Upload new lookbook photo (Auto WebP)</h2>
+        <div class="form-grid" style="margin-top:16px;">
+          <div class="field"><label class="label" for="mTitle">Look Title</label><input id="mTitle" class="input" type="text" required placeholder="Example: Gold Tissue Bridal"></div>
+          <div class="field"><label class="label" for="mCat">Category</label><select id="mCat" class="select"><option value="bridal">Bridal</option><option value="engagement">Engagement</option><option value="party">Party</option></select></div>
+          <div class="field is-full"><label class="label" for="mCaption">Short Caption</label><input id="mCaption" class="input" type="text" placeholder="Finish and styling details"></div>
+          <div class="field is-full"><label class="label" for="mFile">Select Photo</label><input id="mFile" class="input" type="file" accept="image/*" required></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:16px;">Compress &amp; Add Photo</button>
+      </form>
+      <div id="adminMediaHost" class="media-admin-grid"></div>
+    </section>
+
+    <section id="tab-plans" class="admin-panel">
+      <div id="adminPlansHost" class="row-stack"></div>
+    </section>
+
+    <section id="tab-settings" class="admin-panel">
+      <form id="settingsForm" class="surface-card" style="max-width:720px;">
+        <h2 class="h3-title" style="margin-bottom:16px;">Seasonal Offer Banner &amp; Studio Settings</h2>
+        <div class="form-grid">
+          <div class="field"><label class="label" for="sBrand">Studio Name</label><input id="sBrand" class="input" type="text" required></div>
+          <div class="field"><label class="label" for="sCity">City</label><input id="sCity" class="input" type="text" required></div>
+          <div class="field is-full"><label class="label" for="sAddress">Address</label><input id="sAddress" class="input" type="text"></div>
+          <div class="field"><label class="label" for="sWa">WhatsApp Number (91...)</label><input id="sWa" class="input tabular" type="text"></div>
+          <div class="field"><label class="label" for="sPhone">Display Phone</label><input id="sPhone" class="input tabular" type="text"></div>
+          <div class="field is-full"><label class="label" for="sHours">Hours</label><input id="sHours" class="input" type="text"></div>
+          <div class="field is-full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;"><input id="sPromoOn" type="checkbox"> Show Top 15% Seasonal Offer Banner</label></div>
+          <div class="field is-full"><label class="label" for="sPromoText">Offer Banner Copy</label><input id="sPromoText" class="input" type="text"></div>
+          <div class="field"><label class="label" for="sPromoCta">Offer Button Text</label><input id="sPromoCta" class="input" type="text"></div>
+          <div class="field"><label class="label" for="sNewPass">New Admin Passcode (Optional)</label><input id="sNewPass" class="input" type="password" placeholder="Min 6 characters"></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:16px;">Save Settings</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+  <script type="module" src="/js/admin.js?v=3"></script>
+</body>
+</html>
