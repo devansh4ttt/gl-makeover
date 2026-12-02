@@ -1,11 +1,12 @@
 /* ==========================================================================
-   Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad
-   Production Multi-Page Web Application
-   Live-wired to same-origin hidden Cloudflare Worker + D1 API (/api/v1/*).
-   Routes: #/ (Home), #/gallery, #/about, #/plans, #/booking, #/admin, * (404)
+   Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad — v2.0
+   Real Instagram Bridal Portfolio, Zero Fake Reviews, Zero Dead Links,
+   Zero Glowing Blobs, Strict 8-Step Type Scale & 8px Spatial Grid.
    ========================================================================== */
 
-import { mountVanityMirror3D } from './scene3d.js?v=1';
+import { mountVanityMirror3D } from './scene3d.js?v=2';
+
+const CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
 
 const FALLBACK_DATA = {
   studio: {
@@ -14,16 +15,16 @@ const FALLBACK_DATA = {
     city: 'Manhari, Farrukhabad, UP',
     whatsapp: '916307855239',
     phone: '+91 63078 55239',
-    hours: 'Daily · 10:00 AM to 8:30 PM',
+    hours: 'Daily, 10:00 AM to 8:30 PM',
     siderPrice: 2500,
-    instagram: 'https://www.instagram.com/',
+    instagram: '',
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=G+L+makeover+Manhari+Farrukhabad'
   },
   offer: {
     active: true,
     title: 'Bridal Season Offer',
     percent: 12,
-    note: 'Flat 12% off on HD & Airbrush Bridal Makeup slots booked 30+ days ahead',
+    note: 'Flat 12% off on HD and Airbrush Bridal Makeup slots booked 30+ days ahead',
     validTill: '31 Dec 2026'
   },
   trendingPlanId: 'hd-signature-bridal',
@@ -31,7 +32,7 @@ const FALLBACK_DATA = {
     {
       id: 'party-sider-glam',
       name: 'Party & Sider Makeup',
-      tagline: 'Luminous soft-glam makeup and styled hair for sisters, mothers, bridesmaids, and family guests.',
+      tagline: 'Soft-glam makeup and styled hair for sisters, mothers, bridesmaids, and family guests.',
       price: 2999,
       duration: '1.5 Hours Prep',
       finish_scope: 'HD Dewy or Soft Matte Finish',
@@ -47,15 +48,15 @@ const FALLBACK_DATA = {
     {
       id: 'haldi-mehendi-dewy',
       name: 'Haldi & Mehendi Dewy Look',
-      tagline: 'Breathable, sweat-resistant daytime bridal radiance paired with fresh floral hairstyling.',
+      tagline: 'Breathable, sweat-resistant daytime bridal radiance paired with floral hairstyling.',
       price: 6999,
       duration: '2 Hours Prep',
       finish_scope: 'Daylight Natural Dewy Finish',
       deliverables: [
-        'Hydrating glass-skin prep built for outdoor daytime sunlight',
-        'Soft peach-gold blush, kohl-rimmed eyes, and glossy tint lip',
-        'Braid, half-up curls, or floral jewellery placement',
-        'Outfit & dupatta draping with waterproof setting mist'
+        'Hydrating skin prep built for outdoor daytime sunlight',
+        'Soft blush, defined eyes, and long-wear satin lip',
+        'Braid, soft curls, or floral jewellery placement',
+        'Outfit and dupatta draping with waterproof setting mist'
       ],
       views: 0,
       bookings: 0
@@ -63,15 +64,15 @@ const FALLBACK_DATA = {
     {
       id: 'engagement-reception-glam',
       name: 'Engagement & Reception Glam',
-      tagline: 'Camera-ready evening glamour with sculpted bronze-smoky eyes, champagne highlight, and Hollywood waves.',
+      tagline: 'Camera-ready evening glamour with sculpted shimmer eyes, luminous highlight, and styled hair.',
       price: 9999,
       duration: '2.5 Hours Prep',
-      finish_scope: 'Luxury HD Evening Glam (MAC / Huda / NARS)',
+      finish_scope: 'HD Evening Glam Finish',
       deliverables: [
-        'International luxury kit (MAC, Huda Beauty, NARS, Bobbi Brown)',
-        'Custom smoky or rose-shimmer eyes with mink-feel lashes & lenses',
-        'Signature Hollywood waves, sleek bun, or pearl-pinned styling',
-        'Gown or lehenga draping + jewelry setting included'
+        'Skin-matched HD complexion with smooth photo finish',
+        'Custom smoky or shimmer eye artistry with lashes and lenses',
+        'Signature soft curls, braided updo, or structured waves',
+        'Gown or lehenga draping and jewelry setting included'
       ],
       views: 0,
       bookings: 0
@@ -79,15 +80,14 @@ const FALLBACK_DATA = {
     {
       id: 'hd-signature-bridal',
       name: 'HD Signature Bridal Makeup',
-      tagline: 'Our signature Farrukhabad wedding look—true skin tone matching, crease-free longevity, and full bridal draping.',
+      tagline: 'Our signature Farrukhabad wedding look with true skin-tone matching and full bridal draping.',
       price: 15999,
       duration: '3.5 Hours Prep',
       finish_scope: 'High-Definition Long-Wear Bridal (16+ Hours)',
       deliverables: [
-        'Full luxury international kit (MAC, NARS, Huda Beauty, Estée Lauder)',
         'Custom undertone matching with zero grey cast or cakey finish',
-        'Premium mink-effect lashes, colored contact lenses & nail polish',
-        'Sculpted bridal bun with fresh mogra/rose setting + hair padding',
+        'Sculpted bridal eye makeup, mink-effect lashes, and contact lenses',
+        'Braided bridal bun with floral gajra setting and hair padding',
         'Complete bridal jewellery setting and double dupatta pinning'
       ],
       views: 0,
@@ -96,75 +96,54 @@ const FALLBACK_DATA = {
     {
       id: 'luxury-airbrush-bridal',
       name: 'Luxury Airbrush Bridal Atelier',
-      tagline: 'Feather-light silicone airbrush base that stays water-resistant and photo-flawless from varmala to vidaai.',
+      tagline: 'Feather-light silicone airbrush base built to stay water-resistant from varmala to vidaai.',
       price: 22999,
       duration: '4 Hours Prep',
-      finish_scope: 'Water-Resistant Silicone Airbrush + Luxury Kit',
+      finish_scope: 'Water-Resistant Silicone Airbrush Finish',
       deliverables: [
-        'Temptu / Kett silicone airbrush foundation for ultra-smooth skin texture',
-        'Charlotte Tilbury, NARS, Bobbi Brown & Dior complexion finishing',
-        'Custom bridal eye artistry, premium lashes, contact lenses & press-on nails',
-        'Advance hair styling with extensions/padding & fresh floral gajra work',
-        'Double dupatta architectural draping + mini touch-up lip & blot kit'
+        'Ultra-fine silicone airbrush foundation for smooth skin texture',
+        'Custom bridal eye artistry, premium lashes, lenses, and nail finish',
+        'Advance hair styling with padding and fresh floral gajra work',
+        'Double dupatta architectural draping and mini touch-up kit'
       ],
       views: 0,
       bookings: 0
     }
   ],
   addons: [
-    { id: 'addon-hair-ext', name: 'Original Human-Blend Hair Extensions', price: 1500, note: 'Added volume and length matched to your natural hair shade' },
-    { id: 'addon-double-drape', name: 'Double Dupatta & Heavy Lehenga Draping', price: 1200, note: 'Architectural pleating and pin-work for heavy bridal veils' },
-    { id: 'addon-bridal-nails', name: 'Gel / Acrylic Bridal Nail Extensions', price: 1400, note: 'Custom French tip, pearl, or neutral champagne bridal nails' },
+    { id: 'addon-hair-ext', name: 'Natural-Blend Hair Extensions', price: 1500, note: 'Added volume and length matched to your natural hair shade' },
+    { id: 'addon-double-drape', name: 'Double Dupatta & Heavy Lehenga Draping', price: 1200, note: 'Clean pleating and secure pin-work for heavy bridal veils' },
+    { id: 'addon-bridal-nails', name: 'Gel / Acrylic Bridal Nail Extensions', price: 1400, note: 'French tip, pearl, or neutral bridal nail styling' },
     { id: 'addon-bridal-trial', name: 'Pre-Wedding Makeup Shade & Eye Trial', price: 2500, note: '90-minute studio session to finalize base undertone and eye look' },
-    { id: 'addon-venue-kit', name: 'On-Venue Bridal Suite Travel Setup', price: 2500, note: 'Portable vanity ring light & full team travel within Farrukhabad' }
+    { id: 'addon-venue-kit', name: 'On-Venue Bridal Suite Travel Setup', price: 2500, note: 'Portable studio lighting and artist team travel within Farrukhabad' }
   ],
   bookedDates: [],
   media: [
-    { id: 'hero-1', slot: 'home_hero', category: 'HD Bridal', title: 'Velvet Mulberry HD Bridal', location: 'HD Bridal · Luminous Skin & Kundan', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: true },
-    { id: 'hero-2', slot: 'home_hero', category: 'Airbrush Bridal', title: 'Ivory & Champagne Airbrush Bride', location: 'Airbrush Bridal · Water-Resistant Dewy Finish', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: true },
-    { id: 'hero-3', slot: 'home_hero', category: 'Reception Glam', title: 'Bronze Smoky Reception Glam', location: 'Reception · Hollywood Waves & Satin Lip', src: '/assets/photos/04-reception-smoky-glam.webp', wide: false },
-    { id: 'hero-4', slot: 'home_hero', category: 'Reception Glam', title: 'Rose-Champagne Engagement Look', location: 'Engagement · Soft Shimmer & Pearl Curls', src: '/assets/photos/05-engagement-rose-glam.webp', wide: true },
-    { id: 'home-sig-main', slot: 'home_signature', category: 'HD Bridal', title: 'Timeless Natural-Light HD Bride', location: 'True Skin Tone Finish · Manhari Studio', src: '/assets/photos/02-hd-bridal-window.webp', wide: false },
-    { id: 'about-atelier-main', slot: 'about_atelier', category: 'Atelier', title: 'Gorgeous Look Vanity & Luxury Kit', location: 'Manhari, Farrukhabad · Sanitized Brushes & International Kit', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: true },
-    { id: 'gal-1', slot: 'gallery', category: 'HD Bridal', title: 'Velvet Mulberry HD Bridal', location: 'Deep Zari Lehenga & Rose-Mulberry Lip', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: true },
-    { id: 'gal-2', slot: 'gallery', category: 'HD Bridal', title: 'Natural-Light Window Bridal Portrait', location: 'Warm Golden Glow & Sculpted Bronze Eyes', src: '/assets/photos/02-hd-bridal-window.webp', wide: false },
-    { id: 'gal-3', slot: 'gallery', category: 'Airbrush Bridal', title: 'Ivory & Polki Airbrush Bridal', location: 'Breathable Silicone Airbrush Complexion', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: true },
-    { id: 'gal-4', slot: 'gallery', category: 'Reception Glam', title: 'Espresso-Bronze Smoky Reception', location: 'Evening Cocktail Waves & Radiant Highlight', src: '/assets/photos/04-reception-smoky-glam.webp', wide: false },
-    { id: 'gal-5', slot: 'gallery', category: 'Reception Glam', title: 'Pastel Rose Engagement Soft Glam', location: 'Half-Up Curls & Glossy Berry-Nude Lip', src: '/assets/photos/05-engagement-rose-glam.webp', wide: true },
-    { id: 'gal-6', slot: 'gallery', category: 'Haldi & Mehendi', title: 'Sunlit Floral Haldi Dewy Look', location: 'Fresh Mogra Jewellery & Glass-Skin Finish', src: '/assets/photos/06-haldi-dewy-floral.webp', wide: true },
-    { id: 'gal-7', slot: 'gallery', category: 'Hairstyling & Sider', title: 'Mogra Gajra & Rose Bridal Bun', location: 'Sculpted Low Bun & Dupatta Pinning', src: '/assets/photos/07-bridal-floral-bun.webp', wide: false },
-    { id: 'gal-8', slot: 'gallery', category: 'Hairstyling & Sider', title: 'Bridesmaid & Sider Silk Saree Glam', location: 'Soft Copper Shimmer & Bouncy Waves', src: '/assets/photos/08-party-sider-sage.webp', wide: false },
-    { id: 'gal-9', slot: 'gallery', category: 'HD Bridal', title: 'Final Bridal Veil Draping Touch-Up', location: 'Bridal Suite Setting & Jewellery Pin-Work', src: '/assets/photos/09-bridal-veil-draping.webp', wide: true }
+    { id: 'hero-1', slot: 'home_hero', category: 'HD Bridal', title: 'Royal Red & Emerald Bridal', location: 'HD Bridal - Braided Bun, Matha Patti & Emerald Kundan', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: true },
+    { id: 'hero-2', slot: 'home_hero', category: 'Airbrush Bridal', title: 'Rani Pink & Diamond Bridal', location: 'Airbrush Bridal - Soft Shimmer Eyes & Silver Jewellery', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: true },
+    { id: 'hero-3', slot: 'home_hero', category: 'Reception Glam', title: 'Wine Sequin Reception Glam', location: 'Reception - Braided Updo & Shimmer Rose Eyes', src: '/assets/photos/04-reception-smoky-glam.webp', wide: false },
+    { id: 'hero-4', slot: 'home_hero', category: 'Engagement & Party', title: 'Lavender Gown Engagement Look', location: 'Engagement - Glitter Cut-Crease & Soft Wavy Curls', src: '/assets/photos/05-engagement-rose-glam.webp', wide: true },
+    { id: 'home-sig-main', slot: 'home_signature', category: 'HD Bridal', title: 'Coral Rose-Gold Signature Bride', location: 'True Skin-Tone HD Finish - Manhari Studio', src: '/assets/photos/02-hd-bridal-window.webp', wide: false },
+    { id: 'about-atelier-main', slot: 'about_atelier', category: 'HD Bridal', title: 'Mauve Pearl Bridal Portrait', location: 'Gorgeous Look Makeover - Manhari, Farrukhabad', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: true },
+    { id: 'gal-1', slot: 'gallery', category: 'HD Bridal', title: 'Royal Red & Emerald Bridal', location: 'Classic Red Velvet, Emerald Rani Haar & Floral Bun', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: true },
+    { id: 'gal-2', slot: 'gallery', category: 'HD Bridal', title: 'Coral Rose-Gold Signature Bride', location: 'Soft Luminous HD Base & Rose-Gold Kundan Setting', src: '/assets/photos/02-hd-bridal-window.webp', wide: false },
+    { id: 'gal-3', slot: 'gallery', category: 'Airbrush Bridal', title: 'Rani Pink & Diamond Bridal', location: 'Dewy Airbrush Finish with Silver Matha Patti & Kaleeras', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: true },
+    { id: 'gal-4', slot: 'gallery', category: 'Reception Glam', title: 'Wine Sequin Reception Glam', location: 'Sculpted Braided Updo & Soft Berry-Rose Glow', src: '/assets/photos/04-reception-smoky-glam.webp', wide: false },
+    { id: 'gal-5', slot: 'gallery', category: 'Engagement & Party', title: 'Lavender Gown Engagement Look', location: 'Voluminous Hollywood Curls & Shimmer Eye Artistry', src: '/assets/photos/05-engagement-rose-glam.webp', wide: true },
+    { id: 'gal-6', slot: 'gallery', category: 'HD Bridal', title: 'Classic Crimson & Emerald Close-Up', location: 'Bold Matte Red Lip, Delicate Nath & Open Waves', src: '/assets/photos/06-haldi-dewy-floral.webp', wide: true },
+    { id: 'gal-7', slot: 'gallery', category: 'Hairstyling & Draping', title: 'Mogra Gajra & Classic Red Veil', location: 'Fresh Jasmine Gajra, Emerald Choker & Bridal Draping', src: '/assets/photos/07-bridal-floral-bun.webp', wide: false },
+    { id: 'gal-8', slot: 'gallery', category: 'Reception Glam', title: 'Emerald Velvet Heritage Portrait', location: 'Soft Matte Nude Lip, Bold Liner & Gold Jewellery', src: '/assets/photos/08-party-sider-sage.webp', wide: false },
+    { id: 'gal-9', slot: 'gallery', category: 'Airbrush Bridal', title: 'Golden Glitter Eyes & Royal Passa', location: 'Gold Shimmer Lids, Pearl Passa & Satin Nude Lip', src: '/assets/photos/09-bridal-veil-draping.webp', wide: true },
+    { id: 'gal-10', slot: 'gallery', category: 'Hairstyling & Draping', title: 'Mauve Plum Pearl Bridal Setting', location: 'Layered Pearl Choker, Bridal Chooda & Veil Pin-Work', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: true }
   ],
-  reviews: [
-    {
-      id: 'rev-1',
-      bride_name: 'Anjali Shukla · Fatehgarh',
-      event_type: 'Luxury Airbrush Bridal',
-      quote: 'My skin looked like real glowing skin—not chalky or heavy at all. Even after four hours beside the phera fire, my eyeliner and base stayed completely fresh.'
-    },
-    {
-      id: 'rev-2',
-      bride_name: 'Priya & Sisters · Manhari',
-      event_type: 'HD Signature Bridal + 3 Siders',
-      quote: 'They used authentic MAC and Huda products right in front of us, finished all four of us right on time, and pinned my heavy double dupatta so neatly it never slipped once.'
-    },
-    {
-      id: 'rev-3',
-      bride_name: 'Ritu Katiyar · Awas Vikas Colony',
-      event_type: 'Engagement & Reception Glam',
-      quote: 'Soft bronze smoky eyes and Hollywood waves looked amazing in both phone photos and wedding video. Everyone asked which studio in Farrukhabad did my look.'
-    }
-  ]
+  reviews: []
 };
 
-const LUXURY_KIT_BRANDS = ['MAC', 'Huda Beauty', 'NARS', 'Bobbi Brown', 'Charlotte Tilbury', 'Estée Lauder', 'Kryolan'];
-
 const SHIFTS = [
-  { id: 'Early Morning', label: 'Early Morning', range: 'Ready by 6:00 – 9:30 AM', defaultTime: '08:00' },
-  { id: 'Morning / Day', label: 'Morning / Day', range: 'Ready by 10:00 AM – 2:00 PM', defaultTime: '11:30' },
-  { id: 'Afternoon', label: 'Afternoon', range: 'Ready by 2:00 – 5:30 PM', defaultTime: '16:00' },
-  { id: 'Evening / Night', label: 'Evening / Night', range: 'Ready by 6:00 – 9:00 PM', defaultTime: '19:30' }
+  { id: 'Early Morning', label: 'Early Morning', range: 'Ready by 6:00 - 9:30 AM', defaultTime: '08:00' },
+  { id: 'Morning / Day', label: 'Morning / Day', range: 'Ready by 10:00 AM - 2:00 PM', defaultTime: '11:30' },
+  { id: 'Afternoon', label: 'Afternoon', range: 'Ready by 2:00 - 5:30 PM', defaultTime: '16:00' },
+  { id: 'Evening / Night', label: 'Evening / Night', range: 'Ready by 6:00 - 9:00 PM', defaultTime: '19:30' }
 ];
 
 const EVENT_TYPES = [
@@ -177,15 +156,12 @@ const EVENT_TYPES = [
 ];
 
 const SERVICE_MODES = [
-  { id: 'At Manhari Studio', title: 'At Manhari Studio', sub: 'Calm AC vanity suite with pro lighting' },
+  { id: 'At Manhari Studio', title: 'At Manhari Studio', sub: 'Calm AC studio vanity with pro lighting' },
   { id: 'At Venue / Home Travel', title: 'At Venue / Home Travel', sub: 'Our artists travel to your hotel or lawn' }
 ];
 
-const PAGE_ORDER = ['/', '/gallery', '/about', '/plans', '/booking', '/admin'];
-
 let siteData = structuredClone ? structuredClone(FALLBACK_DATA) : JSON.parse(JSON.stringify(FALLBACK_DATA));
 
-/* ---------- Live Server Bootstrap & Analytics ---------- */
 async function syncFromServer() {
   try {
     const res = await fetch('/api/v1/bootstrap', { credentials: 'same-origin', cache: 'no-store' });
@@ -199,7 +175,7 @@ async function syncFromServer() {
         addons: Array.isArray(data.addons) ? data.addons : FALLBACK_DATA.addons,
         bookedDates: Array.isArray(data.bookedDates) ? data.bookedDates : [],
         media: Array.isArray(data.media) && data.media.length ? data.media : FALLBACK_DATA.media,
-        reviews: Array.isArray(data.reviews) && data.reviews.length ? data.reviews : FALLBACK_DATA.reviews,
+        reviews: Array.isArray(data.reviews) ? data.reviews : [],
         trendingPlanId: data.trendingPlanId || data.plans[0].id
       };
       updateShellBranding();
@@ -213,16 +189,18 @@ function updateShellBranding() {
   const dot = document.getElementById('nav-offer-dot');
   const label = document.getElementById('nav-plans-label');
   if (dot) dot.style.display = siteData.offer && siteData.offer.active ? '' : 'none';
-  if (label) label.textContent = siteData.offer && siteData.offer.active ? `Packages · ${siteData.offer.percent}% Off` : 'Makeup Packages';
+  if (label) label.textContent = siteData.offer && siteData.offer.active ? `Packages (${siteData.offer.percent}% Off)` : 'Packages';
 
   const brandName = document.getElementById('shell-brand-name');
   const footerPhone = document.getElementById('footer-phone-line');
   const footerWa = document.getElementById('footer-wa-link');
+  const footerMaps = document.getElementById('footer-maps-link');
   const drawerContact = document.getElementById('drawer-contact-line');
   if (brandName && siteData.studio.name) brandName.textContent = siteData.studio.name;
-  if (footerPhone) footerPhone.textContent = `${siteData.studio.phone} · ${siteData.studio.hours}`;
+  if (footerPhone) footerPhone.textContent = `${siteData.studio.phone} - ${siteData.studio.hours}`;
   if (footerWa) footerWa.href = `https://wa.me/${siteData.studio.whatsapp}`;
-  if (drawerContact) drawerContact.textContent = `${siteData.studio.city} · ${siteData.studio.phone}`;
+  if (footerMaps && siteData.studio.mapsUrl) footerMaps.href = siteData.studio.mapsUrl;
+  if (drawerContact) drawerContact.textContent = `${siteData.studio.city} - ${siteData.studio.phone}`;
 }
 
 function trackPulse(payload) {
@@ -248,7 +226,6 @@ function sendBookingRecord(payload) {
   }).catch(() => {});
 }
 
-/* ---------- Media Slot Helpers (Always Non-Empty) ---------- */
 function getHeroFrames() {
   const list = siteData.media.filter((m) => m.slot === 'home_hero');
   return list.length ? list : FALLBACK_DATA.media.filter((m) => m.slot === 'home_hero');
@@ -264,7 +241,6 @@ function getSlotPhoto(slotName, fallbackSrc) {
   return found || { src: fallbackSrc, title: 'Gorgeous Look Makeover', location: 'Manhari, Farrukhabad' };
 }
 
-/* ---------- Formatting Helpers ---------- */
 function formatINR(amount) {
   return '₹' + Math.round(Number(amount || 0)).toLocaleString('en-IN');
 }
@@ -286,13 +262,6 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-function splitWordsMarkup(text) {
-  return text
-    .split(' ')
-    .map((w, i) => `<span class="at-word" aria-hidden="true"><span style="--wd:${i * 42}ms">${escapeHtml(w)}</span></span>`)
-    .join('');
 }
 
 function formatDateNice(iso) {
@@ -407,60 +376,8 @@ menuToggle.addEventListener('click', () => setDrawer(!drawer.classList.contains(
 drawerClose.addEventListener('click', () => setDrawer(false));
 drawerBackdrop.addEventListener('click', () => setDrawer(false));
 
-/* ---------- Dual Reveal Safety Net + Scroll-Scrubbed Copy ---------- */
-function setupMotion(rootEl) {
-  const reveals = Array.from(rootEl.querySelectorAll('.reveal'));
-  const scrubs = Array.from(rootEl.querySelectorAll('.at-scrub'));
-
-  const updateScrollMotion = () => {
-    const vh = window.innerHeight || 800;
-    for (const el of reveals) {
-      if (el.classList.contains('is-in')) continue;
-      const r = el.getBoundingClientRect();
-      if (r.top < vh * 0.96 && r.bottom > 0) el.classList.add('is-in');
-    }
-    for (const el of scrubs) {
-      const r = el.getBoundingClientRect();
-      const prog = Math.max(0, Math.min(1, (vh * 0.92 - r.top) / (vh * 0.42)));
-      el.style.setProperty('--scrub', prog.toFixed(3));
-    }
-  };
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-in');
-          io.unobserve(entry.target);
-        }
-      }
-    },
-    { threshold: 0.02 }
-  );
-  for (const el of reveals) io.observe(el);
-  requestAnimationFrame(updateScrollMotion);
-
-  let ticking = false;
-  const onScroll = () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      ticking = false;
-      updateScrollMotion();
-    });
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-
-  return () => {
-    io.disconnect();
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('resize', onScroll);
-  };
-}
-
 /* ==========================================================================
-   PAGE 1: HOME (#/) — 3D Vanity Mirror + Luxury Kit Strip + Lookbook + Reviews
+   PAGE 1: HOME (#/)
    ========================================================================== */
 function renderHomePage() {
   const { studio, offer, plans, reviews, trendingPlanId } = siteData;
@@ -478,7 +395,7 @@ function renderHomePage() {
     ? `<div class="offer-ribbon">
          <div class="offer-ribbon-inner">
            <div class="offer-ribbon-main">
-             <span class="offer-pill-tag">${escapeHtml(offer.title)} · ${offer.percent}% Off</span>
+             <span class="offer-pill-tag">${escapeHtml(offer.title)} - ${offer.percent}% Off</span>
              <span>${escapeHtml(offer.note)}</span>
            </div>
            <a class="offer-ribbon-link" href="#/plans">See Offer Packages</a>
@@ -495,7 +412,7 @@ function renderHomePage() {
           <div class="cf-overlay">
             <div class="cf-meta">
               <h3>${escapeHtml(item.title)}</h3>
-              <p>${escapeHtml(item.category)} · ${escapeHtml(item.location)}</p>
+              <p>${escapeHtml(item.category)} - ${escapeHtml(item.location)}</p>
             </div>
             <button type="button" class="cf-expand" data-expand-idx="${idx}" aria-label="View ${escapeHtml(item.title)} fullscreen">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
@@ -521,7 +438,7 @@ function renderHomePage() {
       const { base, finalPrice, savings, hasOffer } = getPlanPricing(plan);
       const isTrend = plan.id === trendingPlanId;
       return `
-        <article class="plan-card reveal ${isTrend ? 'is-trending' : ''}">
+        <article class="plan-card ${isTrend ? 'is-trending' : ''}">
           <div>
             <div class="plan-badges">
               ${isTrend ? '<span class="badge-trending">Most Booked Bridal Plan</span>' : `<span class="badge-views">${escapeHtml(plan.duration)}</span>`}
@@ -545,35 +462,71 @@ function renderHomePage() {
     })
     .join('');
 
-  const reviewsHtml = reviews
-    .slice(0, 3)
-    .map(
-      (r) => `
-      <article class="review-card reveal">
-        <p class="review-quote">“${escapeHtml(r.quote)}”</p>
-        <div class="review-author">
-          <strong>${escapeHtml(r.bride_name)}</strong>
-          <span>${escapeHtml(r.event_type)}</span>
+  const reviewsBlock = reviews.length
+    ? `
+      <div class="chapter-rail">
+        <span>Client Testimonials</span>
+        <span>Verified reviews added by ${escapeHtml(studio.shortName)}</span>
+      </div>
+      <div class="chapter-head">
+        <div>
+          <h2 class="display-lg">Words from brides after their wedding day</h2>
         </div>
-      </article>`
-    )
-    .join('');
+      </div>
+      <div class="reviews-grid mb-4">
+        ${reviews
+          .slice(0, 3)
+          .map(
+            (r) => `
+            <article class="review-card">
+              <p class="review-quote">"${escapeHtml(r.quote)}"</p>
+              <div class="review-author">
+                <strong>${escapeHtml(r.bride_name)}</strong>
+                <span>${escapeHtml(r.event_type)}</span>
+              </div>
+            </article>`
+          )
+          .join('')}
+      </div>`
+    : `
+      <div class="chapter-rail">
+        <span>Visit Our Manhari Studio</span>
+        <span>Direct consultation and bridal slot booking</span>
+      </div>
+      <div class="chapter-head">
+        <div>
+          <h2 class="display-lg">Plan your wedding look directly with our artists</h2>
+        </div>
+      </div>
+      <div class="location-grid">
+        <div class="info-card">
+          <h3>Manhari Studio</h3>
+          <p>${escapeHtml(studio.city)}. Calm AC vanity suite for brides and wedding families.</p>
+          <a class="btn btn-ghost-light btn-sm mt-2" href="${escapeHtml(studio.mapsUrl)}" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
+        </div>
+        <div class="info-card">
+          <h3>Working Hours</h3>
+          <p>${escapeHtml(studio.hours)}. Early-morning bridal bookings arranged by appointment.</p>
+        </div>
+        <div class="info-card">
+          <h3>Direct WhatsApp</h3>
+          <p>Message ${escapeHtml(studio.phone)} with your event date and lehenga reference to check slot availability.</p>
+          <a class="btn btn-primary btn-sm mt-2" href="#/booking">Check Date Slot</a>
+        </div>
+      </div>`;
 
   return `
     ${offerRibbon}
     <section class="hero-atelier">
-      <div class="hero-backdrop-wash" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="hero-location">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span>${escapeHtml(studio.shortName)} · ${escapeHtml(studio.city)}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>${escapeHtml(studio.shortName)} - ${escapeHtml(studio.city)}</span>
           </div>
-          <h1 class="display-xl" aria-label="Bridal beauty that still looks like you.">
-            ${splitWordsMarkup('Bridal beauty that still looks like you.')}
-          </h1>
+          <h1 class="display-xl">Bridal beauty that still looks like you.</h1>
           <p class="lead-copy">
-            ${escapeHtml(studio.name)} specializes in breathable HD &amp; Silicone Airbrush bridal makeup, sculpted floral hairstyling, and double-dupatta draping—using 100% original international luxury products in Manhari, Farrukhabad.
+            ${escapeHtml(studio.name)} specializes in breathable HD and Silicone Airbrush bridal makeup, sculpted floral hairstyling, and double-dupatta draping for brides in Manhari and across Farrukhabad.
           </p>
           <div class="hero-cta-row">
             <a class="btn btn-rosegold" href="#/booking">Book Bridal Slot</a>
@@ -582,23 +535,23 @@ function renderHomePage() {
           </div>
           <div class="hero-facts">
             <div class="hero-fact">
-              <strong>600+</strong>
-              <span>Brides styled</span>
+              <strong>Real Brides</strong>
+              <span>Farrukhabad portfolio</span>
             </div>
             <div class="hero-fact">
-              <strong>100% Real</strong>
-              <span>Original luxury kit</span>
+              <strong>HD &amp; Airbrush</strong>
+              <span>True undertone bases</span>
             </div>
             <div class="hero-fact">
-              <strong>16+ Hrs</strong>
-              <span>Sweat-proof wear</span>
+              <strong>16+ Hours</strong>
+              <span>Sweat-resistant wear</span>
             </div>
           </div>
         </div>
 
         <div class="stage-card" id="hero-stage-card">
           <img id="hero-fallback-img" class="stage-photo-fallback" src="${escapeHtml(heroFrames[0].src)}" alt="${escapeHtml(heroFrames[0].title)}" />
-          <div id="hero-3d-host" class="stage-canvas-host" aria-label="Interactive 3D illuminated bridal vanity mirror — drag horizontally to tilt"></div>
+          <div id="hero-3d-host" class="stage-canvas-host" aria-label="Interactive 3D bridal vanity mirror - drag horizontally to tilt"></div>
           <div class="stage-vignette" aria-hidden="true"></div>
 
           <div class="stage-top-bar">
@@ -612,7 +565,7 @@ function renderHomePage() {
           <div class="stage-bottom-bar">
             <div class="stage-caption">
               <strong id="stage-frame-title">${escapeHtml(heroFrames[0].title)}</strong>
-              <span id="stage-frame-meta">${escapeHtml(heroFrames[0].location)} · Drag to tilt</span>
+              <span id="stage-frame-meta">${escapeHtml(heroFrames[0].location)}</span>
             </div>
             <div class="stage-frame-dots" aria-label="Switch bridal look">
               ${heroFrames
@@ -629,21 +582,14 @@ function renderHomePage() {
 
     <section class="lifted-sheet">
       <div class="container">
-        <div class="kit-strip reveal">
-          <span class="kit-label">Authentic Vanity Kit Used</span>
-          <div class="kit-brands">
-            ${LUXURY_KIT_BRANDS.map((b) => `<span>${escapeHtml(b)}</span>`).join('')}
-          </div>
-        </div>
-
         <div class="chapter-rail">
-          <span>Signature Bridal Lookbook</span>
-          <span>Swipe or drag the reel · Tap expand for fullscreen</span>
+          <span>Real Brides of ${escapeHtml(studio.name)}</span>
+          <span>Swipe or drag the reel - tap expand for fullscreen</span>
         </div>
-        <div class="chapter-head reveal">
+        <div class="chapter-head">
           <div>
-            <h2 class="display-lg">Natural radiance built for real lighting &amp; cameras</h2>
-            <p class="at-scrub">Every skin tone deserves a custom-mixed undertone—never a pale mask. From sunlit Haldi mornings to late-night pheras, our bases stay breathable and crease-free.</p>
+            <h2 class="display-lg">Natural radiance built for real lighting and cameras</h2>
+            <p>Every skin tone receives a custom-mixed undertone rather than a pale mask. From daytime functions to late-night pheras, our bases stay breathable and smooth.</p>
           </div>
           <a class="btn btn-ghost-light" href="#/gallery">Open Full Lookbook</a>
         </div>
@@ -669,10 +615,10 @@ function renderHomePage() {
     <section class="cashmere-chapter">
       <div class="container">
         <div class="chapter-rail">
-          <span>Explore By Occasion &amp; Skin Finish</span>
-          <span>Tap any finish to view matching bridal looks</span>
+          <span>Explore By Ceremony &amp; Finish</span>
+          <span>Tap any category to inspect matching looks</span>
         </div>
-        <div class="chapter-head reveal">
+        <div class="chapter-head">
           <div>
             <h2 class="display-lg">Tailored to every ceremony on your wedding calendar</h2>
           </div>
@@ -680,39 +626,39 @@ function renderHomePage() {
         </div>
 
         <div class="bento-grid">
-          <a class="bento-card span-7 reveal" href="#/gallery?cat=HD+Bridal">
+          <a class="bento-card span-7" href="#/gallery?cat=HD+Bridal">
             <img src="${escapeHtml(findCatImg('HD Bridal', '/assets/photos/01-hero-bridal-velvet.webp'))}" alt="HD Signature Bridal Makeup" loading="lazy" />
             <div class="bento-scrim" aria-hidden="true"></div>
             <div class="bento-content">
               <h3>HD &amp; Airbrush Bridal</h3>
-              <p>Skin-like luminous coverage, kundan jewellery setting, sculpted mogra buns, and double-dupatta draping.</p>
+              <p>Skin-like luminous coverage, kundan jewellery setting, sculpted floral buns, and double-dupatta draping.</p>
             </div>
           </a>
 
-          <a class="bento-card span-5 reveal" href="#/gallery?cat=Reception+Glam">
-            <img src="${escapeHtml(findCatImg('Reception Glam', '/assets/photos/04-reception-smoky-glam.webp'))}" alt="Reception and Engagement Evening Glam" loading="lazy" />
+          <a class="bento-card span-5" href="#/gallery?cat=Reception+Glam">
+            <img src="${escapeHtml(findCatImg('Reception Glam', '/assets/photos/04-reception-smoky-glam.webp'))}" alt="Reception Evening Glam" loading="lazy" />
             <div class="bento-scrim" aria-hidden="true"></div>
             <div class="bento-content">
-              <h3>Engagement &amp; Reception Glam</h3>
-              <p>Softly smoked bronze eyes, champagne cheekbones, and glossy Hollywood waves.</p>
+              <h3>Reception Glam</h3>
+              <p>Softly smoked shimmer eyes, luminous cheekbones, and sculpted updos or soft waves.</p>
             </div>
           </a>
 
-          <a class="bento-card span-6 reveal" href="#/gallery?cat=Haldi+%26+Mehendi">
-            <img src="${escapeHtml(findCatImg('Haldi & Mehendi', '/assets/photos/06-haldi-dewy-floral.webp'))}" alt="Haldi and Mehendi Dewy Bridal Look" loading="lazy" />
+          <a class="bento-card span-6" href="#/gallery?cat=Engagement+%26+Party">
+            <img src="${escapeHtml(findCatImg('Engagement & Party', '/assets/photos/05-engagement-rose-glam.webp'))}" alt="Engagement and Party Makeup" loading="lazy" />
             <div class="bento-scrim" aria-hidden="true"></div>
             <div class="bento-content">
-              <h3>Haldi &amp; Mehendi Dewy Finish</h3>
-              <p>Breathable daylight glow, soft peach blush, and fresh marigold &amp; mogra floral jewellery styling.</p>
+              <h3>Engagement &amp; Party Glam</h3>
+              <p>Voluminous curls, pastel shimmer lids, and fresh camera-ready styling for brides and sisters.</p>
             </div>
           </a>
 
-          <a class="bento-card span-6 reveal" href="#/gallery?cat=Hairstyling+%26+Sider">
-            <img src="${escapeHtml(findCatImg('Hairstyling & Sider', '/assets/photos/07-bridal-floral-bun.webp'))}" alt="Bridal floral bun and sider party makeup" loading="lazy" />
+          <a class="bento-card span-6" href="#/gallery?cat=Hairstyling+%26+Draping">
+            <img src="${escapeHtml(findCatImg('Hairstyling & Draping', '/assets/photos/07-bridal-floral-bun.webp'))}" alt="Bridal hairstyling and draping" loading="lazy" />
             <div class="bento-scrim" aria-hidden="true"></div>
             <div class="bento-content">
-              <h3>Floral Hairstyles &amp; Sider Makeup</h3>
-              <p>Fresh gajra buns, curled waves, and coordinated party makeup for sisters, mothers, and bridesmaids.</p>
+              <h3>Floral Hairstyles &amp; Veil Draping</h3>
+              <p>Fresh mogra gajra buns, matha patti placement, and neat bridal dupatta pleating.</p>
             </div>
           </a>
         </div>
@@ -721,39 +667,39 @@ function renderHomePage() {
 
     <section class="silk-chapter">
       <div class="container editorial-split">
-        <div class="oval-vanity-frame reveal">
+        <div class="oval-vanity-frame">
           <img src="${escapeHtml(homeSig.src)}" alt="${escapeHtml(homeSig.title)}" loading="lazy" />
         </div>
-        <div class="reveal">
+        <div>
           <h2 class="display-lg">Why brides across Farrukhabad book their wedding morning with us</h2>
-          <p class="lead-copy at-scrub" style="color:var(--muted);margin-top:16px;">
-            Your wedding morning should feel calm and unrushed. We take limited brides per wedding date so you get full attention, freshly sanitized brushes, and zero frantic rushing before the Baraat arrives.
+          <p class="lead-copy t-muted mt-2">
+            Your wedding morning should feel calm and unrushed. We take limited brides per wedding date so you get full attention, clean tools, and on-time finishing before your portraits begin.
           </p>
           <div class="story-points">
             <div class="story-point">
               <span class="story-num">01</span>
               <div>
-                <h3>True undertone matching—zero white cast</h3>
+                <h3>True undertone matching with zero white cast</h3>
                 <p>Foundation and concealer are blended specifically for Indian golden and warm undertones so flash photography looks natural.</p>
               </div>
             </div>
             <div class="story-point">
               <span class="story-num">02</span>
               <div>
-                <h3>Sanitized tools &amp; genuine sealed products</h3>
-                <p>Every brush is deep-cleaned between clients, and every mascara wand and sponge is single-use hygienic.</p>
+                <h3>Clean brushes and hygienic skin prep</h3>
+                <p>Every brush is sanitized between clients, with skin prep tailored to oily, dry, or sensitive skin types.</p>
               </div>
             </div>
             <div class="story-point">
               <span class="story-num">03</span>
               <div>
-                <h3>Ready right on your exact "Ready-By" clock</h3>
-                <p>Whether you get ready in our Manhari AC studio or book our travel team to your wedding venue, we finish on schedule for portraits.</p>
+                <h3>Finished on your exact Ready-By clock</h3>
+                <p>Whether you get ready in our Manhari AC studio or book our travel team to your wedding venue, you step out on time.</p>
               </div>
             </div>
           </div>
           <div class="hero-cta-row">
-            <a class="btn btn-primary" href="#/about">Inside Our Atelier</a>
+            <a class="btn btn-primary" href="#/about">About Our Studio</a>
             <a class="btn btn-ghost-light" href="#/booking">Check Date Slot</a>
           </div>
         </div>
@@ -764,12 +710,12 @@ function renderHomePage() {
       <div class="container">
         <div class="chapter-rail">
           <span>Transparent Makeup Packages</span>
-          <span>${offer.active ? `${offer.percent}% ${escapeHtml(offer.title)} active` : 'Direct atelier pricing'}</span>
+          <span>${offer.active ? `${offer.percent}% ${escapeHtml(offer.title)} active` : 'Direct studio pricing'}</span>
         </div>
-        <div class="chapter-head reveal">
+        <div class="chapter-head">
           <div>
-            <h2 class="display-lg">Packages built for brides &amp; wedding families</h2>
-            <p>Pick your bridal look, add extra Sider / Family makeups on the Booking page, and lock your date straight on WhatsApp.</p>
+            <h2 class="display-lg">Packages built for brides and wedding families</h2>
+            <p>Pick your bridal look, add extra Sider / Family makeups on the Booking page, and confirm your slot straight on WhatsApp.</p>
           </div>
           <a class="btn btn-rosegold" href="#/plans">See All ${plans.length} Packages</a>
         </div>
@@ -779,20 +725,11 @@ function renderHomePage() {
 
     <section class="silk-chapter">
       <div class="container">
-        <div class="chapter-rail">
-          <span>Real Bride Stories</span>
-          <span>Verified reviews from Manhari, Fatehgarh &amp; Farrukhabad</span>
-        </div>
-        <div class="chapter-head reveal">
-          <div>
-            <h2 class="display-lg">Words from our brides after the celebrations</h2>
-          </div>
-        </div>
-        <div class="reviews-grid">${reviewsHtml}</div>
+        ${reviewsBlock}
 
-        <div class="next-page-bar reveal">
+        <div class="next-page-bar">
           <div>
-            <span style="font-size:0.84rem;color:var(--muted);">Next Page</span>
+            <span class="t-sm t-muted">Next Page</span>
             <h3 class="display-md">Browse the Complete Bridal Lookbook</h3>
           </div>
           <a class="btn btn-primary" href="#/gallery">Open Bridal Lookbook</a>
@@ -897,14 +834,13 @@ function hydrateHomePage(rootEl) {
       fallbackImg.src = f.src;
       fallbackImg.alt = f.title;
       titleEl.textContent = f.title;
-      metaEl.textContent = `${f.location} · Drag to tilt`;
+      metaEl.textContent = f.location;
       if (stageCtrl && stageCtrl.supported) stageCtrl.setPhoto(f.src);
     };
     dot.addEventListener('click', h);
     cleanups.push(() => dot.removeEventListener('click', h));
   });
 
-  // 3D Coverflow Carousel
   const track = rootEl.querySelector('#cf-track');
   const slides = Array.from(track.querySelectorAll('.cf-slide'));
   const dots = Array.from(rootEl.querySelectorAll('.cf-dot'));
@@ -1097,9 +1033,9 @@ function renderGalleryPage(query) {
       <img class="sub-hero-bg" src="${escapeHtml(headerPhoto.src)}" alt="" />
       <div class="sub-hero-scrim" aria-hidden="true"></div>
       <div class="container sub-hero-inner">
-        <h1 class="display-xl" aria-label="Bridal Makeup Lookbook">${splitWordsMarkup('Bridal Makeup Lookbook')}</h1>
+        <h1 class="display-xl">Bridal Makeup Lookbook</h1>
         <p class="lead-copy">
-          Filter real bridal finishes by ceremony—HD Bridal, Airbrush Bridal, Reception Glam, Haldi &amp; Mehendi, and Hairstyling &amp; Sider looks. Tap any frame to zoom fullscreen or book that exact look.
+          Filter real bridal finishes by ceremony - HD Bridal, Airbrush Bridal, Reception Glam, Engagement &amp; Party, and Hairstyling &amp; Draping. Tap any portrait to zoom fullscreen or book that exact look.
         </p>
       </div>
     </section>
@@ -1115,22 +1051,22 @@ function renderGalleryPage(query) {
               )
               .join('')}
           </div>
-          <span id="gallery-count" style="font-size:0.88rem;color:var(--muted);">Showing ${gallery.length} looks</span>
+          <span id="gallery-count" class="t-sm t-muted">Showing ${gallery.length} looks</span>
         </div>
 
-        <div class="spotlight-box reveal" id="spotlight-box">
+        <div class="spotlight-box" id="spotlight-box">
           <div class="spotlight-stage" id="spotlight-stage">
             <img class="spotlight-img" id="spotlight-img" src="${escapeHtml(gallery[0].src)}" alt="${escapeHtml(gallery[0].title)}" />
           </div>
           <div class="spotlight-bar">
             <div>
-              <strong id="spotlight-title" style="font-family:var(--font-display);font-size:1.5rem;font-weight:500;">${escapeHtml(gallery[0].title)}</strong>
-              <div id="spotlight-meta" style="font-size:0.86rem;color:var(--taupe);">${escapeHtml(gallery[0].category)} · ${escapeHtml(gallery[0].location)}</div>
+              <strong id="spotlight-title" class="t-display t-xl">${escapeHtml(gallery[0].title)}</strong>
+              <div id="spotlight-meta" class="t-sm t-taupe">${escapeHtml(gallery[0].category)} - ${escapeHtml(gallery[0].location)}</div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div class="flex-row">
               <button type="button" class="stage-icon-btn" id="spot-prev">Prev</button>
               <button type="button" class="stage-icon-btn" id="spot-next">Next</button>
-              <button type="button" class="btn btn-rosegold" style="min-height:40px;padding:0 16px;font-size:0.84rem;" id="spot-expand">Fullscreen</button>
+              <button type="button" class="btn btn-rosegold btn-sm" id="spot-expand">Fullscreen</button>
             </div>
           </div>
           <div class="thumb-strip" id="thumb-strip"></div>
@@ -1138,12 +1074,12 @@ function renderGalleryPage(query) {
 
         <div class="gallery-grid" id="gallery-grid"></div>
 
-        <div class="next-page-bar reveal">
+        <div class="next-page-bar">
           <div>
-            <span style="font-size:0.84rem;color:var(--muted);">Next Page</span>
-            <h3 class="display-md">Explore Our Manhari Studio &amp; Luxury Kit</h3>
+            <span class="t-sm t-muted">Next Page</span>
+            <h3 class="display-md">Inside Gorgeous Look Makeover</h3>
           </div>
-          <a class="btn btn-primary" href="#/about">About Gorgeous Look</a>
+          <a class="btn btn-primary" href="#/about">About Studio</a>
         </div>
       </div>
     </section>
@@ -1179,13 +1115,12 @@ function hydrateGalleryPage(rootEl, query) {
     indicator.style.transform = `translateX(${active.offsetLeft}px)`;
   }
 
-  function renderSpotlight(dir = '') {
+  function renderSpotlight() {
     const item = filtered[spotIdx] || filtered[0];
     if (!item) return;
-    const wipeClass = dir === 'next' ? 'wipe-next' : dir === 'prev' ? 'wipe-prev' : '';
-    spotStage.innerHTML = `<img class="spotlight-img ${wipeClass}" src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" />`;
+    spotStage.innerHTML = `<img class="spotlight-img" src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" />`;
     spotTitle.textContent = item.title;
-    spotMeta.textContent = `${item.category} · ${item.location}`;
+    spotMeta.textContent = `${item.category} - ${item.location}`;
     Array.from(thumbStrip.querySelectorAll('.thumb-btn')).forEach((b, i) => {
       b.classList.toggle('is-active', i === spotIdx);
     });
@@ -1211,13 +1146,13 @@ function hydrateGalleryPage(rootEl, query) {
           </div>
           <div class="gallery-tile-cap">
             <strong>${escapeHtml(item.title)}</strong>
-            <span>${escapeHtml(item.category)} · ${escapeHtml(item.location)}</span>
+            <span>${escapeHtml(item.category)} - ${escapeHtml(item.location)}</span>
           </div>
         </button>`
       )
       .join('');
 
-    renderSpotlight('');
+    renderSpotlight();
   }
 
   const onFilterClick = (e) => {
@@ -1237,10 +1172,8 @@ function hydrateGalleryPage(rootEl, query) {
   const onThumbClick = (e) => {
     const btn = e.target.closest('.thumb-btn');
     if (!btn) return;
-    const nextIdx = Number(btn.dataset.thumb);
-    const dir = nextIdx >= spotIdx ? 'next' : 'prev';
-    spotIdx = nextIdx;
-    renderSpotlight(dir);
+    spotIdx = Number(btn.dataset.thumb);
+    renderSpotlight();
   };
 
   const onGridClick = (e) => {
@@ -1249,8 +1182,8 @@ function hydrateGalleryPage(rootEl, query) {
     openLightbox(filtered, Number(tile.dataset.tileIdx));
   };
 
-  const onPrev = () => { spotIdx = (spotIdx - 1 + filtered.length) % filtered.length; renderSpotlight('prev'); };
-  const onNext = () => { spotIdx = (spotIdx + 1) % filtered.length; renderSpotlight('next'); };
+  const onPrev = () => { spotIdx = (spotIdx - 1 + filtered.length) % filtered.length; renderSpotlight(); };
+  const onNext = () => { spotIdx = (spotIdx + 1) % filtered.length; renderSpotlight(); };
   const onExpand = () => openLightbox(filtered, spotIdx);
 
   const onTouchStart = (e) => { if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX; };
@@ -1289,43 +1222,43 @@ function hydrateGalleryPage(rootEl, query) {
 }
 
 /* ==========================================================================
-   PAGE 3: ABOUT & LUXURY KIT (#/about) — Atelier + Sticky 4-Step Bridal Prep
+   PAGE 3: ABOUT STUDIO (#/about)
    ========================================================================== */
 function getBridalPrepSteps() {
   const atelierPhoto = getSlotPhoto('about_atelier', '/assets/photos/10-vanity-atelier-kit.webp');
   const gallery = getGalleryItems();
   const airbrush = gallery.find((g) => g.category === 'Airbrush Bridal') || gallery[0];
-  const bun = gallery.find((g) => g.category === 'Hairstyling & Sider') || gallery[0];
-  const veil = gallery.find((g) => g.title.toLowerCase().includes('veil')) || gallery[0];
+  const bun = gallery.find((g) => g.category === 'Hairstyling & Draping') || gallery[0];
+  const hero = gallery[0] || atelierPhoto;
 
   return [
     {
-      step: 'Step 01 · Skin Prep & Shade Match',
-      title: 'Deep hydration and true-undertone base check',
-      copy: 'We begin with pH-balanced cleansing, hyaluronic hydration, and pore-smoothing primer matched to your skin type—oily, dry, or combination—so makeup sits like second skin.',
+      step: 'Step 01 - Skin Prep & Shade Match',
+      title: 'Hydration and true-undertone base check',
+      copy: 'We begin with pH-balanced cleansing, hydrating prep, and primer matched to your skin type so makeup sits comfortably like natural skin.',
       img: atelierPhoto.src,
       alt: atelierPhoto.title
     },
     {
-      step: 'Step 02 · Eye Artistry & Complexion',
+      step: 'Step 02 - Eye Artistry & Complexion',
       title: 'Lightweight HD or Airbrush finish built for flash',
-      copy: 'Using authentic MAC, NARS, Huda Beauty, and Temptu silicone formulas, we sculpt eyes and complexion in ultra-thin layers that resist tears, humidity, and havan warmth.',
+      copy: 'We build eye shimmer, liner, and complexion in thin breathable layers that resist tears, humidity, and wedding stage lights.',
       img: airbrush.src,
       alt: airbrush.title
     },
     {
-      step: 'Step 03 · Hair Sculpture & Fresh Florals',
+      step: 'Step 03 - Hair Sculpture & Fresh Florals',
       title: 'Secure bridal buns, mogra gajra, or soft waves',
-      copy: 'Hair is prepped for volume and pinned symmetrically with fresh mogra garlands, roses, or pearl accents designed to support heavy matha patti and passa jewellery comfortably.',
+      copy: 'Hair is prepped for volume and pinned symmetrically with fresh mogra garlands, roses, or curls designed to hold heavy matha patti comfortably.',
       img: bun.src,
       alt: bun.title
     },
     {
-      step: 'Step 04 · Jewellery & Double Dupatta Draping',
-      title: 'Architectural pleating & final mirror check',
-      copy: 'We set your nath, choker, rani haar, and double bridal veil cleanly before your portrait session—leaving you with a mini lip touch-up kit for the entire night.',
-      img: veil.src,
-      alt: veil.title
+      step: 'Step 04 - Jewellery & Double Dupatta Draping',
+      title: 'Neat pleating and final portrait check',
+      copy: 'We set your nath, choker, rani haar, and bridal veil cleanly before your photos so every frame looks balanced from every angle.',
+      img: hero.src,
+      alt: hero.title
     }
   ];
 }
@@ -1335,43 +1268,62 @@ function renderAboutPage() {
   const atelierPhoto = getSlotPhoto('about_atelier', '/assets/photos/10-vanity-atelier-kit.webp');
   const steps = getBridalPrepSteps();
 
+  const reviewsSection = reviews.length
+    ? `
+      <div class="reviews-grid mb-4">
+        ${reviews
+          .slice(0, 3)
+          .map(
+            (r) => `
+            <article class="review-card">
+              <p class="review-quote">"${escapeHtml(r.quote)}"</p>
+              <div class="review-author">
+                <strong>${escapeHtml(r.bride_name)}</strong>
+                <span>${escapeHtml(r.event_type)}</span>
+              </div>
+            </article>`
+          )
+          .join('')}
+      </div>`
+    : '';
+
   return `
     <section class="sub-hero">
       <img class="sub-hero-bg" src="${escapeHtml(atelierPhoto.src)}" alt="" />
       <div class="sub-hero-scrim" aria-hidden="true"></div>
       <div class="container sub-hero-inner">
-        <h1 class="display-xl" aria-label="Luxury skin-first bridal artistry in Manhari.">${splitWordsMarkup('Luxury skin-first bridal artistry in Manhari.')}</h1>
+        <h1 class="display-xl">Skin-first bridal artistry in Manhari.</h1>
         <p class="lead-copy">
-          ${escapeHtml(studio.name)} (${escapeHtml(studio.shortName)}) combines calm bridal prep, authentic international makeup brands, and strict brush hygiene for brides across Farrukhabad and Fatehgarh.
+          ${escapeHtml(studio.name)} (${escapeHtml(studio.shortName)}) brings calm wedding-morning preparation, neat hairstyling, and clean long-wear bridal makeup to brides across Farrukhabad and Fatehgarh.
         </p>
       </div>
     </section>
 
     <section class="lifted-sheet">
       <div class="container editorial-split">
-        <div class="reveal">
-          <div style="border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-card);">
+        <div>
+          <div class="sticky-frame">
             <img src="${escapeHtml(atelierPhoto.src)}" alt="${escapeHtml(atelierPhoto.title)}" />
           </div>
         </div>
-        <div class="reveal">
-          <h2 class="display-lg">Original luxury vanity kit, sanitized tools, unrushed prep</h2>
-          <p class="at-scrub" style="color:var(--muted);margin-top:16px;">
-            Too many salons pile thick chalky foundation onto every bride regardless of undertone or lighting. At ${escapeHtml(studio.name)}, every product on our Manhari vanity—from Bobbi Brown skin prep to NARS and Huda Beauty pigments—is authentic, skin-safe, and chosen for your lehenga color and ceremony light.
+        <div>
+          <h2 class="display-lg">Unrushed prep, sanitized brushes, natural skin glow</h2>
+          <p class="t-muted mt-2">
+            Every bride has a distinct skin tone, lehenga shade, and ceremony light. At ${escapeHtml(studio.name)}, we match complexion tones accurately and design eye makeup and hairstyling to complement your jewelry without looking heavy.
           </p>
           <div class="story-points">
             <div class="story-point">
               <span class="story-num">A</span>
               <div>
-                <h3>100% Genuine International Brands</h3>
-                <p>MAC, NARS, Huda Beauty, Bobbi Brown, Charlotte Tilbury, Estée Lauder, and Temptu Airbrush—zero replica cosmetics ever touch your skin.</p>
+                <h3>Dedicated Bridal Attention</h3>
+                <p>Limited bridal bookings per date ensure dedicated time for skin prep, hair sculpture, and jewelry setting.</p>
               </div>
             </div>
             <div class="story-point">
               <span class="story-num">B</span>
               <div>
-                <h3>Studio Suite &amp; Venue Travel Available</h3>
-                <p>Get ready in our calm AC bridal studio in Manhari, or book our portable ring-light travel team directly to your marriage lawn or hotel suite.</p>
+                <h3>Manhari Studio &amp; Venue Travel</h3>
+                <p>Get ready in our calm AC bridal studio in Manhari, or book our portable lighting travel team to your wedding lawn or hotel.</p>
               </div>
             </div>
           </div>
@@ -1383,25 +1335,25 @@ function renderAboutPage() {
       <div class="container">
         <div class="chapter-rail">
           <span>Your 4-Step Bridal Preparation</span>
-          <span>How we take 3.5 calm hours from bare skin to bridal reveal</span>
+          <span>How we pace 3.5 calm hours from bare skin to bridal reveal</span>
         </div>
-        <div class="chapter-head reveal">
+        <div class="chapter-head">
           <div>
             <h2 class="display-lg">Inside a Gorgeous Look bridal session</h2>
-            <p>Tap or scroll through each stage of our skin-first bridal prep workflow.</p>
+            <p>Tap or scroll through each stage of our bridal prep workflow.</p>
           </div>
         </div>
 
         <div class="sticky-walkthrough">
-          <div class="sticky-visual-col reveal">
+          <div class="sticky-visual-col">
             <div class="sticky-frame" id="about-sticky-frame">
               <div class="sticky-frame-inner">
                 <img src="${escapeHtml(steps[0].img)}" alt="${escapeHtml(steps[0].alt)}" />
               </div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
-              <span id="about-step-counter" style="font-size:0.86rem;color:var(--muted);">Step 01 of 04</span>
-              <div style="display:flex;gap:8px;">
+            <div class="flex-between mt-2">
+              <span id="about-step-counter" class="t-sm t-muted">Step 01 of 04</span>
+              <div class="flex-row">
                 <button type="button" class="icon-circle-btn" id="step-prev-btn" aria-label="Previous step">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
@@ -1430,27 +1382,13 @@ function renderAboutPage() {
 
     <section class="silk-chapter">
       <div class="container">
-        <div class="reviews-grid" style="margin-bottom:36px;">
-          ${reviews
-            .slice(0, 3)
-            .map(
-              (r) => `
-              <article class="review-card reveal">
-                <p class="review-quote">“${escapeHtml(r.quote)}”</p>
-                <div class="review-author">
-                  <strong>${escapeHtml(r.bride_name)}</strong>
-                  <span>${escapeHtml(r.event_type)}</span>
-                </div>
-              </article>`
-            )
-            .join('')}
-        </div>
+        ${reviewsSection}
 
-        <div class="location-grid reveal">
+        <div class="location-grid">
           <div class="info-card">
             <h3>Visit Our Manhari Studio</h3>
-            <p>${escapeHtml(studio.city)}. Easy parking and private AC bridal dressing space.</p>
-            <a class="btn btn-ghost-light btn-sm" style="margin-top:14px;" href="${escapeHtml(studio.mapsUrl)}" target="_blank" rel="noopener noreferrer">Open on Google Maps</a>
+            <p>${escapeHtml(studio.city)}. Private AC bridal dressing space with easy access.</p>
+            <a class="btn btn-ghost-light btn-sm mt-2" href="${escapeHtml(studio.mapsUrl)}" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
           </div>
           <div class="info-card">
             <h3>Studio Timings</h3>
@@ -1459,13 +1397,13 @@ function renderAboutPage() {
           <div class="info-card">
             <h3>Direct Booking Line</h3>
             <p>Call or WhatsApp ${escapeHtml(studio.phone)} to check bridal slot availability for your wedding date.</p>
-            <a class="btn btn-primary btn-sm" style="margin-top:14px;" href="#/booking">Book Bridal Slot</a>
+            <a class="btn btn-primary btn-sm mt-2" href="#/booking">Book Bridal Slot</a>
           </div>
         </div>
 
-        <div class="next-page-bar reveal">
+        <div class="next-page-bar">
           <div>
-            <span style="font-size:0.84rem;color:var(--muted);">Next Page</span>
+            <span class="t-sm t-muted">Next Page</span>
             <h3 class="display-md">Compare Bridal Packages &amp; Styling Add-Ons</h3>
           </div>
           <a class="btn btn-primary" href="#/plans">View Makeup Packages</a>
@@ -1542,34 +1480,34 @@ function hydrateAboutPage(rootEl) {
 const BRIDAL_FAQS = [
   {
     q: 'How far in advance should I reserve my wedding bridal slot?',
-    a: 'We only take 1 to 2 full brides per wedding date so every bride receives calm, dedicated attention. Booking 30 to 60 days ahead guarantees your preferred Ready-By time and locks our live seasonal discount.'
+    a: 'We take limited full bridal bookings per wedding date so every bride receives calm, dedicated attention. Booking 30 to 60 days ahead guarantees your preferred Ready-By time and locks any active seasonal discount.'
   },
   {
     q: 'What is the difference between HD Bridal and Airbrush Bridal?',
-    a: 'HD Signature Bridal uses creamy, high-definition liquid foundations blended with pro brushes and sponges for a natural skin glow. Luxury Airbrush uses an ultra-fine silicone mist sprayed evenly onto skin for maximum sweat-resistance, feather-light feel, and 16+ hour oil control.'
+    a: 'HD Signature Bridal uses creamy, high-definition liquid foundations blended with pro brushes and sponges for a natural skin glow. Luxury Airbrush uses an ultra-fine silicone mist sprayed evenly onto skin for maximum sweat-resistance and oil control.'
   },
   {
     q: 'Are lashes, lenses, hairstyling, and lehenga dupatta draping included?',
-    a: 'Yes—both HD Signature Bridal and Luxury Airbrush Bridal include premium lashes, colored contact lenses, sculpted bridal hairstyling with padding, jewellery setting, and double dupatta draping.'
+    a: 'Yes. Both HD Signature Bridal and Luxury Airbrush Bridal include lashes, colored contact lenses, sculpted bridal hairstyling with padding, jewellery setting, and double dupatta draping.'
   },
   {
     q: 'Can you also do party makeup for my sisters, mother, and relatives?',
-    a: 'Yes. On our Booking page, simply use the Extra Family / Sider Makeup counter to add as many family members as needed—our assistant artists coordinate alongside your bridal prep so everyone is ready together.'
+    a: 'Yes. On our Booking page, use the Extra Family / Sider Makeup counter to add family members so our assistant artists coordinate alongside your bridal prep.'
   }
 ];
 
 function renderPlansPage() {
   const { offer, plans, addons, studio, trendingPlanId } = siteData;
   const gallery = getGalleryItems();
-  const headerPhoto = gallery.find((g) => g.title.toLowerCase().includes('veil')) || gallery[0];
+  const headerPhoto = gallery.find((g) => g.src.includes('09-bridal-veil-draping')) || gallery[0];
 
   const offerCard = offer.active
     ? `
-      <div class="live-offer-card reveal">
+      <div class="live-offer-card">
         <div>
-          <span class="offer-pill-tag">Live Bridal Offer${offer.validTill ? ` · Valid till ${escapeHtml(offer.validTill)}` : ''}</span>
-          <h3>${escapeHtml(offer.title)} — ${offer.percent}% Off Automatically Applied</h3>
-          <p>${escapeHtml(offer.note)}. Prices below already show your discounted rate.</p>
+          <span class="offer-pill-tag">Live Bridal Offer${offer.validTill ? ` - Valid till ${escapeHtml(offer.validTill)}` : ''}</span>
+          <h3>${escapeHtml(offer.title)} - ${offer.percent}% Off Automatically Applied</h3>
+          <p>${escapeHtml(offer.note)}. Prices below already reflect your discounted rate.</p>
         </div>
         <a class="btn btn-rosegold" href="#/booking">Book Slot With Offer</a>
       </div>`
@@ -1580,7 +1518,7 @@ function renderPlansPage() {
       const { base, finalPrice, savings, hasOffer } = getPlanPricing(plan);
       const isTrend = plan.id === trendingPlanId;
       return `
-        <article class="plan-card reveal ${isTrend ? 'is-trending' : ''}" data-plan-card="${escapeHtml(plan.id)}">
+        <article class="plan-card ${isTrend ? 'is-trending' : ''}" data-plan-card="${escapeHtml(plan.id)}">
           <div>
             <div class="plan-badges">
               ${isTrend ? '<span class="badge-trending">Most Trending Package</span>' : `<span class="badge-views">${escapeHtml(plan.duration)}</span>`}
@@ -1592,8 +1530,8 @@ function renderPlansPage() {
               <span class="price-final">${formatINR(finalPrice)}</span>
               ${hasOffer ? `<span class="price-old">${formatINR(base)}</span><span class="price-save">Save ${formatINR(savings)}</span>` : ''}
             </div>
-            <p style="font-size:0.86rem;color:var(--muted);margin:0 0 14px;">
-              <strong>Finish:</strong> ${escapeHtml(plan.finish_scope)} · <strong>Prep Time:</strong> ${escapeHtml(plan.duration)}
+            <p class="t-sm t-muted mb-2">
+              <strong>Finish:</strong> ${escapeHtml(plan.finish_scope)} | <strong>Prep:</strong> ${escapeHtml(plan.duration)}
             </p>
             <ul class="plan-features">
               ${plan.deliverables.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
@@ -1614,10 +1552,10 @@ function renderPlansPage() {
             <span>Optional Styling Upgrades &amp; Family Siders</span>
             <span>Extra Sider / Party Makeup: ${formatINR(studio.siderPrice || 2500)} per person</span>
           </div>
-          <div class="chapter-head reveal">
+          <div class="chapter-head">
             <div>
               <h2 class="display-lg">Add hair extensions, bridal nails, trials, or venue travel</h2>
-              <p>Select any optional upgrade on the Booking page—your live estimate updates automatically.</p>
+              <p>Select any optional upgrade on the Booking page and your live estimate updates automatically.</p>
             </div>
             <a class="btn btn-primary" href="#/booking">Customize Your Slot</a>
           </div>
@@ -1625,12 +1563,12 @@ function renderPlansPage() {
             ${addons
               .map(
                 (a) => `
-                <article class="addon-card reveal">
+                <article class="addon-card">
                   <div>
                     <h3>${escapeHtml(a.name)}</h3>
                     <p>${escapeHtml(a.note)}</p>
                   </div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--line-light);">
+                  <div class="addon-foot">
                     <span class="addon-price">+${formatINR(a.price)}</span>
                     <a class="btn btn-ghost-light btn-sm" href="#/booking?addon=${encodeURIComponent(a.id)}">Add to Booking</a>
                   </div>
@@ -1647,9 +1585,9 @@ function renderPlansPage() {
       <img class="sub-hero-bg" src="${escapeHtml(headerPhoto.src)}" alt="" />
       <div class="sub-hero-scrim" aria-hidden="true"></div>
       <div class="container sub-hero-inner">
-        <h1 class="display-xl" aria-label="Makeup Packages & Bridal Details">${splitWordsMarkup('Makeup Packages & Bridal Details')}</h1>
+        <h1 class="display-xl">Makeup Packages &amp; Bridal Details</h1>
         <p class="lead-copy">
-          Clear inclusions, real luxury brands, and transparent rates for every wedding ceremony. Choose any package to check open slots for your date.
+          Clear inclusions and transparent rates for every wedding ceremony. Choose any package to check open slots for your date.
         </p>
       </div>
     </section>
@@ -1669,7 +1607,7 @@ function renderPlansPage() {
           <span>Bridal Booking Policies &amp; FAQs</span>
           <span>Everything to know before reserving your date</span>
         </div>
-        <h2 class="display-lg reveal" style="margin-bottom:26px;">Common questions from brides &amp; families</h2>
+        <h2 class="display-lg mb-3">Common questions from brides and families</h2>
         <div class="accordion-list" id="plans-accordion">
           ${BRIDAL_FAQS.map(
             (item, idx) => `
@@ -1685,9 +1623,9 @@ function renderPlansPage() {
           ).join('')}
         </div>
 
-        <div class="next-page-bar reveal">
+        <div class="next-page-bar">
           <div>
-            <span style="font-size:0.84rem;color:var(--muted);">Ready to check your date?</span>
+            <span class="t-sm t-muted">Ready to check your date?</span>
             <h3 class="display-md">Reserve Your Bridal Slot on WhatsApp</h3>
           </div>
           <a class="btn btn-primary" href="#/booking">Book Your Slot</a>
@@ -1748,9 +1686,9 @@ function renderBookingPage(query) {
       <img class="sub-hero-bg" src="${escapeHtml(headerPhoto.src)}" alt="" />
       <div class="sub-hero-scrim" aria-hidden="true"></div>
       <div class="container sub-hero-inner">
-        <h1 class="display-xl" aria-label="Check Date & Book Your Bridal Slot">${splitWordsMarkup('Check Date & Book Your Bridal Slot')}</h1>
+        <h1 class="display-xl">Check Date &amp; Book Your Bridal Slot</h1>
         <p class="lead-copy">
-          Pick your makeup package, optional styling add-ons, extra family siders, and your exact Ready-By time—then send your complete bridal booking brief directly to ${escapeHtml(studio.name)} on WhatsApp.
+          Pick your makeup package, optional styling add-ons, extra family siders, and Ready-By time, then send your complete bridal booking brief directly to ${escapeHtml(studio.name)} on WhatsApp.
         </p>
       </div>
     </section>
@@ -1768,7 +1706,7 @@ function renderBookingPage(query) {
                   return `
                     <button type="button" class="plan-pick-btn ${sel ? 'is-selected' : ''}" data-pick-plan="${escapeHtml(p.id)}" aria-pressed="${sel}">
                       <strong>${escapeHtml(p.name)}</strong>
-                      <span>${formatINR(finalPrice)} · ${escapeHtml(p.duration)}</span>
+                      <span>${formatINR(finalPrice)} - ${escapeHtml(p.duration)}</span>
                     </button>`;
                 })
                 .join('')}
@@ -1779,11 +1717,11 @@ function renderBookingPage(query) {
             <label class="form-label">2. Extra Family / Sider Party Makeups (Optional)</label>
             <div class="sider-stepper-bar">
               <div>
-                <strong style="display:block;font-size:0.94rem;">Sisters, Mother &amp; Bridesmaids</strong>
-                <span style="font-size:0.82rem;color:var(--muted);">${formatINR(siderRate)} per person · Includes hair &amp; saree/dupatta pinning</span>
+                <strong class="t-sm">Sisters, Mother &amp; Bridesmaids</strong>
+                <div class="t-xs t-muted">${formatINR(siderRate)} per person - Includes hair and saree/dupatta pinning</div>
               </div>
               <div class="stepper-controls">
-                <button type="button" class="stepper-btn" id="sider-minus" aria-label="Decrease sider count">−</button>
+                <button type="button" class="stepper-btn" id="sider-minus" aria-label="Decrease sider count">-</button>
                 <span class="stepper-val" id="sider-count-val">0</span>
                 <button type="button" class="stepper-btn" id="sider-plus" aria-label="Increase sider count">+</button>
               </div>
@@ -1808,7 +1746,7 @@ function renderBookingPage(query) {
                         <strong>${escapeHtml(a.name)}</strong>
                         <span>+${formatINR(a.price)}</span>
                       </div>
-                      <span class="addon-check" aria-hidden="true">${sel ? '✓' : ''}</span>
+                      <span class="addon-check" aria-hidden="true">${sel ? CHECK_SVG : ''}</span>
                     </button>`;
                 })
                 .join('')}
@@ -1820,11 +1758,11 @@ function renderBookingPage(query) {
           <div class="form-block field-row-2">
             <div>
               <label class="form-label" for="bk-name">4. Bride / Customer Full Name *</label>
-              <input class="text-input" id="bk-name" type="text" placeholder="e.g. Kritika Mishra" autocomplete="name" required />
+              <input class="text-input" id="bk-name" type="text" placeholder="Enter full name" autocomplete="name" required />
             </div>
             <div>
               <label class="form-label" for="bk-phone">Mobile Number (Optional)</label>
-              <input class="text-input" id="bk-phone" type="tel" placeholder="e.g. 98765 43210" autocomplete="tel" />
+              <input class="text-input" id="bk-phone" type="tel" placeholder="10-digit mobile number" autocomplete="tel" />
             </div>
           </div>
 
@@ -1851,7 +1789,7 @@ function renderBookingPage(query) {
             <div>
               <label class="form-label" for="bk-time">
                 7. Ready-By Time *
-                <span class="form-hint">When do you need to be fully ready?</span>
+                <span class="form-hint">When do you need to be ready?</span>
               </label>
               <input class="text-input" id="bk-time" type="time" value="19:30" required />
             </div>
@@ -1863,7 +1801,7 @@ function renderBookingPage(query) {
               <span class="form-hint">Live bridal slot calendar checks automatically</span>
             </label>
             <input class="text-input" id="bk-date" type="date" min="${minDate}" required />
-            <div id="date-avail-chip" class="date-status-chip is-open">Bridal slot looks open — confirm on WhatsApp</div>
+            <div id="date-avail-chip" class="date-status-chip is-open">Bridal slot is open on our calendar</div>
           </div>
 
           <div class="form-block">
@@ -1881,12 +1819,12 @@ function renderBookingPage(query) {
 
           <div class="form-block">
             <label class="form-label" for="bk-venue">Venue / Hotel / Address (Optional)</label>
-            <input class="text-input" id="bk-venue" type="text" placeholder="e.g. Manhari Studio or Fatehgarh Guest House" />
+            <input class="text-input" id="bk-venue" type="text" placeholder="Manhari Studio or wedding venue name" />
           </div>
 
-          <div class="form-block" style="margin-bottom:0;">
+          <div class="form-block mb-0">
             <label class="form-label" for="bk-notes">Outfit Color / Makeup Preferences (Optional)</label>
-            <textarea class="text-area" id="bk-notes" placeholder="e.g. Deep red velvet lehenga, prefer soft bronze eyes &amp; mogra floral bun">${preLook ? `Interested in look: ${escapeHtml(preLook)}` : ''}</textarea>
+            <textarea class="text-area" id="bk-notes" placeholder="Lehenga shade, preferred eye look, or hairstyle preference">${preLook ? `Interested in look: ${escapeHtml(preLook)}` : ''}</textarea>
           </div>
 
           <div id="bk-error" class="field-error" role="alert" aria-live="polite"></div>
@@ -1902,25 +1840,25 @@ function renderBookingPage(query) {
             <div class="slip-row"><span>Bride / Client</span><strong id="slip-name">Enter your name</strong></div>
             <div class="slip-row"><span>Occasion</span><strong id="slip-type">Wedding Bridal</strong></div>
             <div class="slip-row"><span>Location</span><strong id="slip-mode">At Manhari Studio</strong></div>
-            <div class="slip-row"><span>Package</span><strong id="slip-plan">—</strong></div>
-            <div class="slip-row" id="slip-sider-row" style="display:none;"><span>Family Siders</span><strong id="slip-sider">—</strong></div>
-            <div class="slip-row" id="slip-addons-row" style="display:none;"><span>Add-Ons</span><strong id="slip-addons">—</strong></div>
-            <div class="slip-row"><span>Event Date</span><strong id="slip-date">—</strong></div>
-            <div class="slip-row"><span>Ready-By Time</span><strong id="slip-time">Evening / Night · 7:30 PM</strong></div>
-            <div class="slip-row" id="slip-offer-row"><span>Live Offer</span><strong style="color:var(--rosegold);" id="slip-offer">—</strong></div>
+            <div class="slip-row"><span>Package</span><strong id="slip-plan">-</strong></div>
+            <div class="slip-row" id="slip-sider-row" style="display:none;"><span>Family Siders</span><strong id="slip-sider">-</strong></div>
+            <div class="slip-row" id="slip-addons-row" style="display:none;"><span>Add-Ons</span><strong id="slip-addons">-</strong></div>
+            <div class="slip-row"><span>Event Date</span><strong id="slip-date">-</strong></div>
+            <div class="slip-row"><span>Ready-By Time</span><strong id="slip-time">Evening / Night - 7:30 PM</strong></div>
+            <div class="slip-row" id="slip-offer-row"><span>Live Offer</span><strong class="t-rosegold" id="slip-offer">-</strong></div>
           </div>
 
           <div class="slip-total">
-            <span style="color:var(--taupe);font-size:0.9rem;">Estimated Total</span>
+            <span class="t-sm t-taupe">Estimated Total</span>
             <strong id="slip-total">₹0</strong>
           </div>
 
-          <div style="font-size:0.78rem;color:var(--taupe);margin-bottom:8px;">WhatsApp Message Preview</div>
+          <div class="t-xs t-taupe mb-1">WhatsApp Message Preview</div>
           <div class="slip-preview-msg" id="slip-msg-preview"></div>
 
           <div class="slip-actions">
-            <a id="bk-whatsapp-btn" class="btn btn-rosegold" href="#" target="_blank" rel="noopener noreferrer">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <a id="bk-whatsapp-btn" class="btn btn-rosegold" href="https://wa.me/${escapeHtml(studio.whatsapp)}" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
               <span>Book Slot on WhatsApp</span>
             </a>
             <button type="button" id="bk-copy-btn" class="btn btn-ghost-dark">Copy Booking Summary</button>
@@ -1993,13 +1931,13 @@ function hydrateBookingPage(rootEl, query) {
     availChip.classList.remove('is-open', 'is-limited', 'is-booked');
     if (match && match.status === 'booked') {
       availChip.classList.add('is-booked');
-      availChip.textContent = 'Bridal slots marked Full on this date — message on WhatsApp to check early/late timing.';
+      availChip.textContent = 'Bridal slots marked Full on this date - message on WhatsApp to check early/late timing.';
     } else if (match && match.status === 'limited') {
       availChip.classList.add('is-limited');
-      availChip.textContent = 'Only 1 bridal slot left for this date — send your inquiry soon to lock it.';
+      availChip.textContent = 'Only 1 bridal slot left for this date - send your inquiry soon to lock it.';
     } else {
       availChip.classList.add('is-open');
-      availChip.textContent = 'Bridal slot is open on our calendar — send WhatsApp brief to reserve.';
+      availChip.textContent = 'Bridal slot is open on our calendar - send WhatsApp brief to reserve.';
     }
   }
 
@@ -2030,7 +1968,7 @@ function hydrateBookingPage(rootEl, query) {
       ...(custPhone ? [`Phone: ${custPhone}`] : []),
       `Occasion: ${evType}`,
       `Service Location: ${selectedMode}`,
-      `Package: ${plan.name} (${formatINR(pkg.finalPrice)}${pkg.hasOffer ? ` — ${offer.percent}% ${offer.title} applied` : ''})`,
+      `Package: ${plan.name} (${formatINR(pkg.finalPrice)}${pkg.hasOffer ? ` - ${offer.percent}% ${offer.title} applied` : ''})`,
       ...(siderCount > 0 ? [`Extra Family / Sider Makeups: ${siderCount} person(s) (+${formatINR(siderSum)})`] : []),
       ...(chosenAddons.length ? [`Add-Ons: ${chosenAddons.map((a) => `${a.name} (+${formatINR(a.price)})`).join(', ')}`] : []),
       `Estimated Total: ${formatINR(grandTotal)}`,
@@ -2052,13 +1990,13 @@ function hydrateBookingPage(rootEl, query) {
     slipMode.textContent = selectedMode;
     slipPlan.textContent = plan.name;
     slipDate.textContent = formatDateNice(dateInput.value);
-    slipTime.textContent = `${selectedShift} · ${formatTime12h(timeInput.value)}`;
+    slipTime.textContent = `${selectedShift} - ${formatTime12h(timeInput.value)}`;
     slipTotal.textContent = formatINR(grandTotal);
     siderVal.textContent = String(siderCount);
 
     if (siderCount > 0) {
       slipSiderRow.style.display = '';
-      slipSider.textContent = `${siderCount} × ${formatINR(siderRate)} (+${formatINR(siderSum)})`;
+      slipSider.textContent = `${siderCount} x ${formatINR(siderRate)} (+${formatINR(siderSum)})`;
     } else {
       slipSiderRow.style.display = 'none';
     }
@@ -2105,7 +2043,7 @@ function hydrateBookingPage(rootEl, query) {
     btn.classList.toggle('is-selected', on);
     btn.setAttribute('aria-pressed', String(on));
     const chk = btn.querySelector('.addon-check');
-    if (chk) chk.textContent = on ? '✓' : '';
+    if (chk) chk.innerHTML = on ? CHECK_SVG : '';
     syncSummary();
   };
 
@@ -2184,7 +2122,7 @@ function hydrateBookingPage(rootEl, query) {
       toastEl.textContent = 'Booking summary copied. Paste it directly into WhatsApp.';
     } catch (_) {
       toastEl.hidden = false;
-      toastEl.textContent = 'Copy blocked by browser—tap Book Slot on WhatsApp above.';
+      toastEl.textContent = 'Copy blocked by browser - tap Book Slot on WhatsApp above.';
     }
   };
 
@@ -2225,9 +2163,6 @@ function hydrateBookingPage(rootEl, query) {
   };
 }
 
-/* ==========================================================================
-   CUSTOM 404 ILLUMINATED VANITY OVAL PAGE
-   ========================================================================== */
 function renderNotFoundPage(badPath) {
   return `
     <section class="page-404">
@@ -2240,7 +2175,7 @@ function renderNotFoundPage(badPath) {
         <p>
           We could not find <strong>${escapeHtml(badPath || '/unknown')}</strong> in the Gorgeous Look Makeover archive. Browse our bridal lookbook or reserve your wedding slot below.
         </p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <div class="flex-row" style="justify-content:center;">
           <a class="btn btn-rosegold" href="#/">Return Home</a>
           <a class="btn btn-ghost-dark" href="#/gallery">Bridal Lookbook</a>
           <a class="btn btn-ghost-dark" href="#/booking">Book a Slot</a>
@@ -2250,16 +2185,10 @@ function renderNotFoundPage(badPath) {
   `;
 }
 
-/* ==========================================================================
-   TWO-STAGE DIRECTIONAL HASH ROUTER
-   ========================================================================== */
+/* ---------- Clean Hash Router ---------- */
 const viewRoot = document.getElementById('view-root');
-const routeBar = document.getElementById('route-bar');
-
 let currentPath = null;
 let currentCleanup = null;
-let navTimer = 0;
-let idleTimer = 0;
 let renderSeq = 0;
 
 function parseHash() {
@@ -2276,107 +2205,70 @@ function updateActiveNav(path) {
   });
 }
 
-function triggerRouteBar() {
-  routeBar.classList.remove('is-sweeping');
-  void routeBar.offsetWidth;
-  routeBar.classList.add('is-sweeping');
-}
-
-function mountRoute(path, query, animate = true) {
+async function mountRoute(path, query) {
   const seq = ++renderSeq;
-  const prevIdx = PAGE_ORDER.indexOf(currentPath);
-  const nextIdx = PAGE_ORDER.indexOf(path);
-  const dir = prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx ? 'bwd' : 'fwd';
-
-  clearTimeout(navTimer);
-  clearTimeout(idleTimer);
   setDrawer(false);
 
-  const performSwap = async () => {
-    if (seq !== renderSeq) return;
-    if (currentCleanup) {
-      currentCleanup();
-      currentCleanup = null;
-    }
-
-    currentPath = path;
-    updateActiveNav(path);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-
-    if (path === '/admin') {
-      document.title = 'Atelier Admin — Gorgeous Look Makeover';
-      viewRoot.innerHTML = `<section class="admin-login-wrap"><p style="color:var(--taupe);">Loading Makeover Command Center...</p></section>`;
-      viewRoot.className = 'view-shell is-idle';
-      try {
-        const mod = await import('./admin.js?v=1');
-        if (seq !== renderSeq) return;
-        const admCleanup = await mod.mountAdminApp(viewRoot, {
-          onDataChanged: () => { syncFromServer(); }
-        });
-        if (seq !== renderSeq) {
-          if (admCleanup) admCleanup();
-          return;
-        }
-        currentCleanup = admCleanup;
-      } catch (_) {
-        viewRoot.innerHTML = renderNotFoundPage('/admin');
-      }
-      return;
-    }
-
-    let html = '';
-    let hydrate = null;
-
-    if (path === '/' || path === '/home') {
-      html = renderHomePage();
-      hydrate = hydrateHomePage;
-      document.title = 'Gorgeous Look Makeover (G L Makeover) — Bridal Makeup Atelier, Manhari, Farrukhabad';
-    } else if (path === '/gallery') {
-      html = renderGalleryPage(query);
-      hydrate = hydrateGalleryPage;
-      document.title = 'Bridal Lookbook — Gorgeous Look Makeover, Farrukhabad';
-    } else if (path === '/about') {
-      html = renderAboutPage();
-      hydrate = hydrateAboutPage;
-      document.title = 'About & Luxury Kit — Gorgeous Look Makeover, Manhari';
-    } else if (path === '/plans') {
-      html = renderPlansPage();
-      hydrate = hydratePlansPage;
-      document.title = 'Makeup Packages & Add-Ons — Gorgeous Look Makeover';
-    } else if (path === '/booking') {
-      html = renderBookingPage(query);
-      hydrate = hydrateBookingPage;
-      document.title = 'Check Date & Book Bridal Slot — Gorgeous Look Makeover';
-    } else {
-      html = renderNotFoundPage(path);
-      document.title = '404 Look Not Found — Gorgeous Look Makeover';
-    }
-
-    viewRoot.innerHTML = html;
-    const motionCleanup = setupMotion(viewRoot);
-    const pageCleanup = hydrate ? hydrate(viewRoot, query) : null;
-    currentCleanup = () => {
-      motionCleanup();
-      if (pageCleanup) pageCleanup();
-    };
-
-    if (animate) {
-      viewRoot.className = `view-shell enter-${dir}`;
-      idleTimer = setTimeout(() => {
-        viewRoot.className = 'view-shell is-idle';
-      }, 450);
-    } else {
-      viewRoot.className = 'view-shell is-idle';
-    }
-  };
-
-  if (!animate || currentPath === null) {
-    performSwap();
-  } else {
-    triggerRouteBar();
-    viewRoot.className = `view-shell exit-${dir}`;
-    navTimer = setTimeout(performSwap, 140);
+  if (currentCleanup) {
+    currentCleanup();
+    currentCleanup = null;
   }
+
+  currentPath = path;
+  updateActiveNav(path);
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  if (path === '/admin') {
+    document.title = 'Atelier Admin - Gorgeous Look Makeover';
+    viewRoot.innerHTML = `<section class="admin-login-wrap"><p class="t-taupe">Loading Makeover Command Center...</p></section>`;
+    try {
+      const mod = await import('./admin.js?v=2');
+      if (seq !== renderSeq) return;
+      const admCleanup = await mod.mountAdminApp(viewRoot, {
+        onDataChanged: () => { syncFromServer(); }
+      });
+      if (seq !== renderSeq) {
+        if (admCleanup) admCleanup();
+        return;
+      }
+      currentCleanup = admCleanup;
+    } catch (_) {
+      viewRoot.innerHTML = renderNotFoundPage('/admin');
+    }
+    return;
+  }
+
+  let html = '';
+  let hydrate = null;
+
+  if (path === '/' || path === '/home') {
+    html = renderHomePage();
+    hydrate = hydrateHomePage;
+    document.title = 'Gorgeous Look Makeover (G L Makeover) - Bridal Makeup Studio, Manhari, Farrukhabad';
+  } else if (path === '/gallery') {
+    html = renderGalleryPage(query);
+    hydrate = hydrateGalleryPage;
+    document.title = 'Bridal Lookbook - Gorgeous Look Makeover, Farrukhabad';
+  } else if (path === '/about') {
+    html = renderAboutPage();
+    hydrate = hydrateAboutPage;
+    document.title = 'About Studio - Gorgeous Look Makeover, Manhari';
+  } else if (path === '/plans') {
+    html = renderPlansPage();
+    hydrate = hydratePlansPage;
+    document.title = 'Makeup Packages & Add-Ons - Gorgeous Look Makeover';
+  } else if (path === '/booking') {
+    html = renderBookingPage(query);
+    hydrate = hydrateBookingPage;
+    document.title = 'Check Date & Book Bridal Slot - Gorgeous Look Makeover';
+  } else {
+    html = renderNotFoundPage(path);
+    document.title = '404 Page Not Found - Gorgeous Look Makeover';
+  }
+
+  viewRoot.innerHTML = html;
+  const pageCleanup = hydrate ? hydrate(viewRoot, query) : null;
+  currentCleanup = () => { if (pageCleanup) pageCleanup(); };
 }
 
 export function navigate(targetHash) {
@@ -2385,12 +2277,12 @@ export function navigate(targetHash) {
 
 window.addEventListener('hashchange', () => {
   const { path, query } = parseHash();
-  mountRoute(path, query, true);
+  mountRoute(path, query);
 });
 
 (async function boot() {
   await syncFromServer();
   updateShellBranding();
   const initial = parseHash();
-  mountRoute(initial.path, initial.query, false);
+  mountRoute(initial.path, initial.query);
 })();

@@ -204,39 +204,6 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
   photoMesh.position.z = 0.006;
   frameGroup.add(photoMesh);
 
-  // 5. Custom GLSL Warm Champagne Ring-Light Halo Shader
-  const haloMat = track(new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uColor: { value: new THREE.Color(0xdfb98a) },
-      uTime: { value: 0 }
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      uniform float uTime;
-      varying vec2 vUv;
-      void main() {
-        vec2 p = (vUv - 0.5) * vec2(0.9, 1.12);
-        float r = length(p);
-        float ring = smoothstep(0.48, 0.36, r) * smoothstep(0.24, 0.37, r);
-        float pulse = 0.76 + 0.24 * sin(uTime * 1.1);
-        gl_FragColor = vec4(uColor, ring * 0.32 * pulse);
-      }
-    `
-  }));
-  const haloPlane = new THREE.Mesh(track(new THREE.PlaneGeometry(6.2, 4.8)), haloMat);
-  haloPlane.position.z = -0.45;
-  rig.add(haloPlane);
-
   // 6. Instanced Shimmer Motes (1 draw call)
   const moteCount = tier === 'lite' ? 24 : 40;
   const motes = new THREE.InstancedMesh(
@@ -263,6 +230,7 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
     if (!url) return;
     texLoader.load(url, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.center.set(0.5, 0.5);
       tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       if (currentTex) currentTex.dispose();
       currentTex = tex;
@@ -346,7 +314,6 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
     lastRenderTime = now;
 
     const t = clock.getElapsedTime();
-    haloMat.uniforms.uTime.value = t;
     bulbMat.emissiveIntensity = 1.25 + 0.35 * Math.sin(t * 1.4);
 
     curRotY += (targetRotY + Math.sin(t * 0.44) * 0.075 - curRotY) * 0.07;

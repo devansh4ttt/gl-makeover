@@ -1,17 +1,14 @@
 /* ==========================================================================
-   Gorgeous Look Makeover (G L Makeover) — Production Atelier Admin Panel
-   6 Tabs: Analytics & Bridal Leads, Makeup Packages, Offer & Styling Add-Ons,
-   Bridal Slot Calendar, Lookbook Photos (WebP auto-compression), and
-   Bride Reviews & Studio Settings (including per-person Sider rate).
-   Includes the 3D Rose-Gold & Mulberry Geodesic Vanity Sphere.
+   Gorgeous Look Makeover (G L Makeover) — Atelier Admin Panel (v2.0)
+   Strict 8-Step Type Scale & 8px Grid Classes (Zero Inline Font/Gap Drift)
    ========================================================================== */
 
-import { mountAdminVanitySphere3D } from './scene3d.js?v=1';
+import { mountAdminVanitySphere3D } from './scene3d.js?v=2';
 
 const SLOT_LABELS = {
   home_hero: 'Home Hero & 3D Vanity',
   home_signature: 'Home Oval Signature Look',
-  about_atelier: 'About Us Atelier Photo',
+  about_atelier: 'About Us Studio Photo',
   gallery: 'Bridal Lookbook'
 };
 
@@ -19,8 +16,8 @@ const LOOK_CATEGORIES = [
   'HD Bridal',
   'Airbrush Bridal',
   'Reception Glam',
-  'Haldi & Mehendi',
-  'Hairstyling & Sider',
+  'Engagement & Party',
+  'Hairstyling & Draping',
   'Atelier'
 ];
 
@@ -45,9 +42,9 @@ function formatINR(n) {
 }
 
 function formatTs(ms) {
-  if (!ms) return '—';
+  if (!ms) return '-';
   const d = new Date(Number(ms));
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
@@ -73,7 +70,6 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
-/* Browser-side WebP/JPEG compressor keeping uploads <= 220 KB for free-tier D1 */
 async function compressImageFile(file) {
   const bitmapUrl = URL.createObjectURL(file);
   try {
@@ -166,13 +162,12 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
   }
   cleanups.push(disposeSphere);
 
-  /* ---------- Sign-In View ---------- */
   function renderLoginView(errMsg = '', adminConfigured = true) {
     disposeSphere();
     rootEl.innerHTML = `
       <section class="admin-login-wrap">
         <div class="admin-login-card">
-          <span class="live-status-pill" style="margin-bottom:10px;">
+          <span class="live-status-pill">
             <span class="live-pulse-dot" aria-hidden="true"></span>
             <span>Gorgeous Look Atelier Control</span>
           </span>
@@ -180,19 +175,19 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
           <p>Sign in with your studio password to manage makeup packages, add-ons, booked bridal dates, live offers, lookbook photos, and incoming inquiries.</p>
           ${
             !adminConfigured
-              ? `<div class="field-error" style="color:#F5B8C4;margin-bottom:16px;">Set the <strong>ADMIN_PASSWORD</strong> secret in Cloudflare Worker Settings to enable sign-in.</div>`
+              ? `<div class="field-error err-light mb-2">Set the <strong>ADMIN_PASSWORD</strong> secret in Cloudflare Worker Settings to enable sign-in.</div>`
               : ''
           }
           <form id="adm-login-form" novalidate>
-            <div class="form-block" style="margin-bottom:16px;">
-              <label class="form-label" for="adm-pass" style="color:var(--light-text);">Admin Password</label>
+            <div class="form-block mb-2">
+              <label class="form-label t-light" for="adm-pass">Admin Password</label>
               <input class="dark-input" id="adm-pass" type="password" autocomplete="current-password" placeholder="Enter studio password" required />
             </div>
-            <div id="adm-login-err" class="field-error" style="color:#F5B8C4;margin-bottom:14px;">${esc(errMsg)}</div>
-            <button type="submit" class="btn btn-rosegold" style="width:100%;" id="adm-login-btn">Sign In to Admin Panel</button>
+            <div id="adm-login-err" class="field-error err-light mb-2">${esc(errMsg)}</div>
+            <button type="submit" class="btn btn-rosegold full-w" id="adm-login-btn">Sign In to Admin Panel</button>
           </form>
-          <div style="margin-top:16px;text-align:center;">
-            <a href="#/" style="font-size:0.86rem;color:var(--taupe);text-decoration:underline;">Return to Public Website</a>
+          <div class="mt-2" style="text-align:center;">
+            <a href="#/" class="t-sm t-taupe" style="text-decoration:underline;">Return to Public Website</a>
           </div>
         </div>
       </section>
@@ -229,7 +224,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- Load Overview & Render Shell ---------- */
   async function loadAndRenderDashboard() {
     try {
       state = await apiFetch('/api/v1/makeover-cms/overview');
@@ -265,13 +259,13 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
           <div>
             <div class="live-status-pill">
               <span class="live-pulse-dot" aria-hidden="true"></span>
-              <span>Gorgeous Look Atelier Connected · Secure Session</span>
+              <span>Gorgeous Look Atelier Connected - Secure Session</span>
             </div>
             <h1 class="display-lg">Makeover Command Center</h1>
-            <p style="color:var(--taupe);margin:10px 0 20px;max-width:54ch;">
+            <p class="t-taupe mt-1 mb-3">
               Update bridal makeup packages, launch seasonal offers, mark busy wedding dates, upload fresh bride photos from your phone, and manage every inquiry in one place.
             </p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div class="flex-row">
               <a class="btn btn-rosegold btn-sm" href="#/" target="_blank" rel="noopener noreferrer">Open Live Site</a>
               <button type="button" class="btn btn-ghost-dark btn-sm" id="adm-refresh-btn">Refresh Data</button>
               <button type="button" class="btn btn-ghost-dark btn-sm" id="adm-logout-btn">Sign Out All Devices</button>
@@ -282,10 +276,10 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             <div class="sphere-fallback-rings" aria-hidden="true">
               <div class="sphere-fallback-inner"></div>
             </div>
-            <div class="sphere-canvas-host" id="admin-sphere-host" aria-label="Interactive 3D vanity activity sphere — drag to spin"></div>
+            <div class="sphere-canvas-host" id="admin-sphere-host" aria-label="Interactive 3D vanity activity sphere - drag to spin"></div>
             <div class="sphere-caption">
               <span>Atelier Activity Sphere</span>
-              <span>Drag to spin · Double-tap boost</span>
+              <span>Drag to spin</span>
             </div>
           </div>
         </div>
@@ -303,8 +297,8 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 )
                 .join('')}
             </div>
-            <div style="font-size:0.86rem;color:var(--muted);">
-              Trending: <strong style="color:var(--mulberry);">${esc(trendingPlan ? trendingPlan.name : '—')}</strong> · Top Look: <strong style="color:var(--ink);">${esc(analytics.topLookStyle || 'HD Bridal')}</strong>
+            <div class="t-sm t-muted">
+              Trending: <strong class="t-mulberry">${esc(trendingPlan ? trendingPlan.name : '-')}</strong> | Top Look: <strong class="t-ink">${esc(analytics.topLookStyle || 'HD Bridal')}</strong>
             </div>
           </div>
 
@@ -313,7 +307,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       </section>
     `;
 
-    // Mount 3D Rose-Gold Geodesic Vanity Sphere
     const sphereHost = rootEl.querySelector('#admin-sphere-host');
     const activityScore = analytics.totalBookings * 3 + Math.min(20, analytics.totalViews * 0.2);
     disposeSphere();
@@ -379,7 +372,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     else if (activeTab === 'reviews') renderReviewsSettingsTab(body);
   }
 
-  /* ---------- TAB 1: ANALYTICS & BRIDAL LEADS PIPELINE ---------- */
   function renderAnalyticsTab(container) {
     const { analytics, plans, offer, recentBookings } = state;
     const trendingPlan = plans.find((p) => p.id === analytics.trendingPlanId) || plans[0];
@@ -396,10 +388,10 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             <div class="bar-row-top">
               <strong>
                 ${esc(p.name)}
-                ${isTrend ? ' <span class="badge-trending" style="margin-left:6px;padding:2px 9px;font-size:0.72rem;">Most Trending</span>' : ''}
+                ${isTrend ? ' <span class="badge-trending">Most Trending</span>' : ''}
               </strong>
-              <span style="color:var(--muted);">
-                <strong>${p.views}</strong> visits · <strong style="color:var(--mulberry);">${p.bookings}</strong> booked (${rate}% conv.)
+              <span class="t-muted">
+                <strong>${p.views}</strong> visits | <strong class="t-mulberry">${p.bookings}</strong> booked (${rate}% conv.)
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
@@ -428,35 +420,35 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 .map((b) => {
                   const cleanPhone = String(b.customer_phone || '').replace(/[^0-9]/g, '');
                   const replyLink = cleanPhone.length >= 10
-                    ? `https://wa.me/${cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone}?text=${encodeURIComponent(`Namaste ${b.customer_name}, thank you for contacting Gorgeous Look Makeover regarding ${b.plan_name} on ${b.event_date}. Your bridal slot is open—let us finalize your Ready-By timing.`)}`
+                    ? `https://wa.me/${cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone}?text=${encodeURIComponent(`Namaste ${b.customer_name}, thank you for contacting Gorgeous Look Makeover regarding ${b.plan_name} on ${b.event_date}. Let us finalize your Ready-By timing.`)}`
                     : '';
                   return `
                     <tr>
                       <td>
                         <strong>${esc(b.customer_name)}</strong>
-                        ${b.customer_phone ? `<div style="font-size:0.8rem;color:var(--muted);">${esc(b.customer_phone)}</div>` : ''}
-                        <div style="font-size:0.75rem;color:var(--muted);">${formatTs(b.created_at)}</div>
+                        ${b.customer_phone ? `<div class="t-xs t-muted">${esc(b.customer_phone)}</div>` : ''}
+                        <div class="t-xs t-muted">${formatTs(b.created_at)}</div>
                       </td>
                       <td>
                         <strong>${esc(b.plan_name)}</strong>
-                        <div style="font-size:0.84rem;color:var(--mulberry);font-weight:700;">${formatINR(b.quoted_price)}</div>
-                        ${Number(b.sider_count) > 0 ? `<div style="font-size:0.76rem;color:var(--sage);font-weight:600;">+ ${b.sider_count} Family Sider(s)</div>` : ''}
-                        ${b.addon_names ? `<div style="font-size:0.76rem;color:var(--muted);">+ ${esc(b.addon_names)}</div>` : ''}
-                        ${b.offer_applied ? `<div style="font-size:0.74rem;color:var(--sage);">${esc(b.offer_applied)}</div>` : ''}
+                        <div class="t-sm t-mulberry t-bold">${formatINR(b.quoted_price)}</div>
+                        ${Number(b.sider_count) > 0 ? `<div class="t-xs t-sage t-semi">+ ${b.sider_count} Family Sider(s)</div>` : ''}
+                        ${b.addon_names ? `<div class="t-xs t-muted">+ ${esc(b.addon_names)}</div>` : ''}
+                        ${b.offer_applied ? `<div class="t-xs t-sage">${esc(b.offer_applied)}</div>` : ''}
                       </td>
                       <td>
-                        <strong>${esc(b.event_date)} · ${esc(b.event_type)}</strong>
-                        <div style="font-size:0.8rem;color:var(--muted);">Ready by ${esc(b.ready_time)} (${esc(b.event_shift)})</div>
-                        <div style="font-size:0.8rem;color:var(--ink);">${esc(b.service_mode)}${b.venue ? ` · ${esc(b.venue)}` : ''}</div>
-                        ${b.notes ? `<div style="font-size:0.78rem;color:var(--muted);max-width:220px;">${esc(b.notes)}</div>` : ''}
+                        <strong>${esc(b.event_date)} - ${esc(b.event_type)}</strong>
+                        <div class="t-xs t-muted">Ready by ${esc(b.ready_time)} (${esc(b.event_shift)})</div>
+                        <div class="t-xs t-ink">${esc(b.service_mode)}${b.venue ? ` - ${esc(b.venue)}` : ''}</div>
+                        ${b.notes ? `<div class="t-xs t-muted">${esc(b.notes)}</div>` : ''}
                       </td>
                       <td>
-                        <select class="text-input" style="min-height:36px;padding:4px 10px;font-size:0.82rem;min-width:128px;" data-status-booking="${b.id}" aria-label="Status for ${esc(b.customer_name)}">
+                        <select class="text-input status-select" data-status-booking="${b.id}" aria-label="Status for ${esc(b.customer_name)}">
                           ${LEAD_STATUSES.map((st) => `<option value="${st.id}" ${b.status === st.id ? 'selected' : ''}>${st.label}</option>`).join('')}
                         </select>
                       </td>
                       <td>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <div class="flex-row">
                           ${replyLink ? `<a class="btn btn-sage btn-sm" href="${replyLink}" target="_blank" rel="noopener noreferrer">Reply</a>` : ''}
                           <button type="button" class="btn btn-danger btn-sm" data-del-booking="${b.id}">Delete</button>
                         </div>
@@ -467,7 +459,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             </tbody>
           </table>
         </div>`
-      : `<p style="color:var(--muted);margin:0;">No bridal inquiries logged yet. Whenever a bride checks a date and taps Book Slot on WhatsApp, her full details appear here automatically.</p>`;
+      : `<p class="t-muted mb-0">No bridal inquiries logged yet. Whenever a bride checks a date and taps Book Slot on WhatsApp, her details appear here automatically.</p>`;
 
     container.innerHTML = `
       <div class="kpi-grid">
@@ -479,24 +471,24 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         <div class="kpi-card">
           <div class="kpi-label">Bridal Inquiries</div>
           <div class="kpi-value">${analytics.totalBookings.toLocaleString('en-IN')}</div>
-          <div class="kpi-sub">${analytics.conversionRate}% conversion · ${offer.active ? `${offer.percent}% offer on` : 'Standard pricing'}</div>
+          <div class="kpi-sub">${analytics.conversionRate}% conversion - ${offer.active ? `${offer.percent}% offer on` : 'Standard pricing'}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Most Viewed Look</div>
-          <div class="kpi-value" style="font-size:1.38rem;">${esc(analytics.topLookStyle || 'HD Bridal')}</div>
+          <div class="kpi-value-sm">${esc(analytics.topLookStyle || 'HD Bridal')}</div>
           <div class="kpi-sub">Top lookbook filter tapped</div>
         </div>
         <div class="kpi-card is-highlight">
           <div class="kpi-label">Most Trending Package</div>
-          <div class="kpi-value" style="font-size:1.32rem;">${esc(trendingPlan ? trendingPlan.name : '—')}</div>
-          <div class="kpi-sub">${trendingPlan ? `${trendingPlan.views} visits · ${trendingPlan.bookings} booked` : ''}</div>
+          <div class="kpi-value-sm">${esc(trendingPlan ? trendingPlan.name : '-')}</div>
+          <div class="kpi-sub">${trendingPlan ? `${trendingPlan.views} visits | ${trendingPlan.bookings} booked` : ''}</div>
         </div>
       </div>
 
       <div class="admin-panel-card">
         <div class="admin-panel-head">
           <h2>Makeup Package Performance</h2>
-          <span style="font-size:0.82rem;color:var(--muted);">Mulberry = Booked · Espresso = Visits</span>
+          <span class="t-xs t-muted">Mulberry = Booked | Espresso = Visits</span>
         </div>
         <div class="bar-list">${barsHtml}</div>
       </div>
@@ -504,7 +496,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       <div class="admin-panel-card">
         <div class="admin-panel-head">
           <h2>Incoming Bridal Slot Inquiries</h2>
-          <span style="font-size:0.84rem;color:var(--muted);">${recentBookings.length} recorded</span>
+          <span class="t-sm t-muted">${recentBookings.length} recorded</span>
         </div>
         ${leadsHtml}
       </div>
@@ -540,7 +532,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- TAB 2: MAKEUP PACKAGES CRUD ---------- */
   function renderPlansTab(container) {
     const { plans } = state;
     const editing = editingPlanId ? plans.find((p) => p.id === editingPlanId) : null;
@@ -553,37 +544,37 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             ${editing ? '<button type="button" class="btn btn-ghost-light btn-sm" id="plan-cancel-edit">Add New Instead</button>' : ''}
           </div>
           <form id="adm-plan-form">
-            <div class="form-block" style="margin-bottom:14px;">
+            <div class="form-block mb-2">
               <label class="form-label" for="pf-name">Package Name *</label>
-              <input class="text-input" id="pf-name" required value="${esc(editing ? editing.name : '')}" placeholder="e.g. Royal Bridal + Pre-Bridal Glow" />
+              <input class="text-input" id="pf-name" required value="${esc(editing ? editing.name : '')}" placeholder="e.g. Royal Bridal Package" />
             </div>
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="pf-price">Base Price (₹) *</label>
-                <input class="text-input" id="pf-price" type="number" min="500" max="1000000" required value="${esc(editing ? editing.price : '')}" placeholder="e.g. 15999" />
+                <input class="text-input" id="pf-price" type="number" min="500" max="1000000" required value="${esc(editing ? editing.price : '')}" placeholder="15999" />
               </div>
               <div>
                 <label class="form-label" for="pf-order">Display Order</label>
                 <input class="text-input" id="pf-order" type="number" min="1" max="99" value="${esc(editing ? editing.sort_order : plans.length + 1)}" />
               </div>
             </div>
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="pf-dur">Prep Duration *</label>
-                <input class="text-input" id="pf-dur" required value="${esc(editing ? editing.duration : '')}" placeholder="e.g. 3.5 Hours Prep" />
+                <input class="text-input" id="pf-dur" required value="${esc(editing ? editing.duration : '')}" placeholder="3.5 Hours Prep" />
               </div>
               <div>
-                <label class="form-label" for="pf-finish">Skin Finish / Kit *</label>
-                <input class="text-input" id="pf-finish" required value="${esc(editing ? editing.finish_scope : '')}" placeholder="e.g. Silicone Airbrush + Luxury Kit" />
+                <label class="form-label" for="pf-finish">Skin Finish *</label>
+                <input class="text-input" id="pf-finish" required value="${esc(editing ? editing.finish_scope : '')}" placeholder="Silicone Airbrush Finish" />
               </div>
             </div>
-            <div class="form-block" style="margin-bottom:14px;">
+            <div class="form-block mb-2">
               <label class="form-label" for="pf-desc">Short Description *</label>
-              <textarea class="text-area" id="pf-desc" required placeholder="Describe the look, finish, and best occasion...">${esc(editing ? editing.tagline : '')}</textarea>
+              <textarea class="text-area" id="pf-desc" required placeholder="Describe the look, finish, and occasion">${esc(editing ? editing.tagline : '')}</textarea>
             </div>
-            <div class="form-block" style="margin-bottom:18px;">
-              <label class="form-label" for="pf-deliv">What's Included (One item per line) *</label>
-              <textarea class="text-area" id="pf-deliv" style="min-height:124px;" required placeholder="MAC, NARS &amp; Huda Beauty luxury kit&#10;Mink-effect lashes &amp; colored lenses&#10;Bridal floral bun &amp; double dupatta draping">${esc(editing ? editing.deliverables.join('\n') : '')}</textarea>
+            <div class="form-block mb-3">
+              <label class="form-label" for="pf-deliv">Included Services (One item per line) *</label>
+              <textarea class="text-area" id="pf-deliv" required placeholder="Skin prep and custom undertone base&#10;Mink-effect lashes and colored lenses&#10;Bridal floral bun and double dupatta draping">${esc(editing ? editing.deliverables.join('\n') : '')}</textarea>
             </div>
             <button type="submit" class="btn btn-primary" id="pf-submit">${editing ? 'Save Package Changes' : 'Publish New Package'}</button>
           </form>
@@ -592,7 +583,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         <div class="admin-panel-card">
           <div class="admin-panel-head">
             <h2>Active Website Packages</h2>
-            <span style="font-size:0.84rem;color:var(--muted);">Changes go live immediately</span>
+            <span class="t-sm t-muted">Changes publish live</span>
           </div>
           <div class="cms-list">
             ${plans
@@ -600,9 +591,9 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 (p) => `
                 <div class="cms-item">
                   <div>
-                    <strong style="font-size:1rem;">${esc(p.name)}</strong>
-                    <div style="font-size:0.86rem;color:var(--mulberry);font-weight:700;margin-top:2px;">${formatINR(p.price)} · ${esc(p.duration)}</div>
-                    <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">${p.views} visits · ${p.bookings} booked · ${p.deliverables.length} inclusions</div>
+                    <strong class="t-base">${esc(p.name)}</strong>
+                    <div class="t-sm t-mulberry t-bold">${formatINR(p.price)} - ${esc(p.duration)}</div>
+                    <div class="t-xs t-muted">${p.views} visits | ${p.bookings} booked | ${p.deliverables.length} inclusions</div>
                   </div>
                   <div class="cms-item-actions">
                     <button type="button" class="btn btn-ghost-light btn-sm" data-edit-plan="${esc(p.id)}">Edit</button>
@@ -683,27 +674,26 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- TAB 3: LIVE BRIDAL OFFER + STYLING ADD-ONS ---------- */
   function renderOfferAddonsTab(container) {
     const { offer, plans, addons } = state;
     let liveActive = Boolean(offer.active);
     const editAddon = editingAddonId ? addons.find((a) => a.id === editingAddonId) : null;
 
     container.innerHTML = `
-      <div class="admin-split" style="margin-bottom:22px;">
-        <div class="admin-panel-card" style="margin-bottom:0;">
+      <div class="admin-split mb-3">
+        <div class="admin-panel-card mb-0">
           <div class="admin-panel-head">
             <h2>Live Bridal Offer Switch</h2>
           </div>
           <div class="switch-row">
             <div>
               <strong>Offer Ribbon &amp; Automatic Discount</strong>
-              <div style="font-size:0.84rem;color:var(--muted);">Turns seasonal bridal savings ON or OFF across Home, Packages, and WhatsApp quotes</div>
+              <div class="t-xs t-muted">Turns seasonal bridal savings ON or OFF across Home, Packages, and WhatsApp quotes</div>
             </div>
             <button type="button" id="offer-toggle" class="toggle-switch ${liveActive ? 'is-on' : ''}" role="switch" aria-checked="${liveActive}" aria-label="Toggle live bridal offer"></button>
           </div>
           <form id="adm-offer-form">
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="of-title">Offer Title</label>
                 <input class="text-input" id="of-title" value="${esc(offer.title)}" required />
@@ -713,19 +703,19 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 <input class="text-input" id="of-pct" type="number" min="0" max="75" value="${esc(offer.percent)}" required />
               </div>
             </div>
-            <div class="form-block" style="margin-bottom:14px;">
+            <div class="form-block mb-2">
               <label class="form-label" for="of-note">Offer Banner Message</label>
               <input class="text-input" id="of-note" value="${esc(offer.note)}" />
             </div>
-            <div class="form-block" style="margin-bottom:18px;">
+            <div class="form-block mb-3">
               <label class="form-label" for="of-valid">Valid Till Text</label>
-              <input class="text-input" id="of-valid" value="${esc(offer.validTill)}" placeholder="e.g. 31 Dec 2026" />
+              <input class="text-input" id="of-valid" value="${esc(offer.validTill)}" placeholder="31 Dec 2026" />
             </div>
             <button type="submit" class="btn btn-primary" id="of-save-btn">Update Live Offer</button>
           </form>
         </div>
 
-        <div class="admin-panel-card" style="margin-bottom:0;">
+        <div class="admin-panel-card mb-0">
           <div class="admin-panel-head">
             <h2>Live Bride Price Preview</h2>
           </div>
@@ -740,23 +730,23 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             ${editAddon ? '<button type="button" class="btn btn-ghost-light btn-sm" id="addon-cancel-edit">Add New Instead</button>' : ''}
           </div>
           <form id="adm-addon-form">
-            <div class="form-block" style="margin-bottom:14px;">
+            <div class="form-block mb-2">
               <label class="form-label" for="ad-name">Add-On Name *</label>
-              <input class="text-input" id="ad-name" required value="${esc(editAddon ? editAddon.name : '')}" placeholder="e.g. Fresh Mogra Floral Hair Bun Set" />
+              <input class="text-input" id="ad-name" required value="${esc(editAddon ? editAddon.name : '')}" placeholder="Fresh Mogra Floral Hair Bun Set" />
             </div>
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="ad-price">Extra Price (₹) *</label>
-                <input class="text-input" id="ad-price" type="number" min="100" max="250000" required value="${esc(editAddon ? editAddon.price : '')}" placeholder="e.g. 1200" />
+                <input class="text-input" id="ad-price" type="number" min="100" max="250000" required value="${esc(editAddon ? editAddon.price : '')}" placeholder="1200" />
               </div>
               <div>
                 <label class="form-label" for="ad-order">Order</label>
                 <input class="text-input" id="ad-order" type="number" min="1" max="99" value="${esc(editAddon ? editAddon.sort_order : addons.length + 1)}" />
               </div>
             </div>
-            <div class="form-block" style="margin-bottom:18px;">
+            <div class="form-block mb-3">
               <label class="form-label" for="ad-note">Short Note</label>
-              <input class="text-input" id="ad-note" value="${esc(editAddon ? editAddon.note : '')}" placeholder="e.g. Arranged fresh on the wedding morning" />
+              <input class="text-input" id="ad-note" value="${esc(editAddon ? editAddon.note : '')}" placeholder="Arranged fresh on the wedding morning" />
             </div>
             <button type="submit" class="btn btn-primary" id="ad-save-btn">${editAddon ? 'Save Add-On' : 'Publish Add-On'}</button>
           </form>
@@ -773,8 +763,8 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 <div class="cms-item">
                   <div>
                     <strong>${esc(a.name)}</strong>
-                    <div style="font-size:0.84rem;color:var(--mulberry);font-weight:700;">+${formatINR(a.price)}</div>
-                    <div style="font-size:0.8rem;color:var(--muted);">${esc(a.note)}</div>
+                    <div class="t-sm t-mulberry t-bold">+${formatINR(a.price)}</div>
+                    <div class="t-xs t-muted">${esc(a.note)}</div>
                   </div>
                   <div class="cms-item-actions">
                     <button type="button" class="btn btn-ghost-light btn-sm" data-edit-addon="${esc(a.id)}">Edit</button>
@@ -801,11 +791,11 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             <div class="cms-item">
               <div>
                 <strong>${esc(p.name)}</strong>
-                <div style="font-size:0.82rem;color:var(--muted);">Base: ${formatINR(p.price)}</div>
+                <div class="t-xs t-muted">Base: ${formatINR(p.price)}</div>
               </div>
               <div style="text-align:right;">
-                <strong style="color:var(--mulberry);font-size:1.05rem;">${formatINR(finalP)}</strong>
-                <div style="font-size:0.78rem;color:var(--sage);">${pct > 0 ? `-${pct}% live` : 'Regular rate'}</div>
+                <strong class="t-mulberry t-base">${formatINR(finalP)}</strong>
+                <div class="t-xs t-sage">${pct > 0 ? `-${pct}% live` : 'Regular rate'}</div>
               </div>
             </div>`;
         })
@@ -837,7 +827,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             validTill: container.querySelector('#of-valid').value.trim()
           })
         });
-        showAdminToast(liveActive ? 'Live bridal offer published!' : 'Bridal offer switched off.');
+        showAdminToast(liveActive ? 'Live bridal offer published.' : 'Bridal offer switched off.');
         await loadAndRenderDashboard();
       } catch (err) {
         showAdminToast(err.message);
@@ -904,7 +894,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- TAB 4: BRIDAL SLOT AVAILABILITY CALENDAR ---------- */
   function renderDatesTab(container) {
     const { bookedDates } = state;
 
@@ -914,11 +903,11 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
           <div class="admin-panel-head">
             <h2>Mark Busy Bridal Dates</h2>
           </div>
-          <p style="font-size:0.9rem;color:var(--muted);margin:0 0 18px;">
+          <p class="t-sm t-muted mb-2">
             Dates marked here immediately show live slot availability on the public Booking page (your private bride note stays visible inside Admin only).
           </p>
           <form id="adm-date-form">
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="dt-val">Wedding Date *</label>
                 <input class="text-input" id="dt-val" type="date" min="${todayISO()}" required />
@@ -926,14 +915,14 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
               <div>
                 <label class="form-label" for="dt-status">Slot Status *</label>
                 <select class="text-input" id="dt-status">
-                  <option value="booked">Bridal Slots Full (Mulberry Alert)</option>
-                  <option value="limited">1 Bridal Slot Left (Amber)</option>
+                  <option value="booked">Bridal Slots Full</option>
+                  <option value="limited">1 Bridal Slot Left</option>
                 </select>
               </div>
             </div>
-            <div class="form-block" style="margin-bottom:18px;">
+            <div class="form-block mb-3">
               <label class="form-label" for="dt-note">Private Bride Note (Admin Only)</label>
-              <input class="text-input" id="dt-note" placeholder="e.g. Anjali Airbrush 6 PM + 2 Siders" />
+              <input class="text-input" id="dt-note" placeholder="Bride name, time, and sider count" />
             </div>
             <button type="submit" class="btn btn-primary" id="dt-save-btn">Save Slot Status</button>
           </form>
@@ -952,16 +941,16 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                       <div class="cms-item">
                         <div>
                           <strong>${esc(d.event_date)}</strong>
-                          <span style="margin-left:8px;padding:2px 9px;border-radius:999px;font-size:0.75rem;font-weight:700;background:${d.status === 'booked' ? 'rgba(109,33,60,0.14)' : 'rgba(126,81,17,0.14)'};color:${d.status === 'booked' ? 'var(--mulberry)' : 'var(--amber-deep)'};">
+                          <span class="status-pill ${d.status === 'booked' ? 'is-booked' : 'is-limited'}">
                             ${d.status === 'booked' ? 'Slots Full' : '1 Slot Left'}
                           </span>
-                          ${d.note ? `<div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Note: ${esc(d.note)}</div>` : ''}
+                          ${d.note ? `<div class="t-xs t-muted mt-1">Note: ${esc(d.note)}</div>` : ''}
                         </div>
                         <button type="button" class="btn btn-ghost-light btn-sm" data-open-date="${esc(d.event_date)}">Re-Open Date</button>
                       </div>`
                     )
                     .join('')
-                : `<p style="color:var(--muted);margin:0;">All upcoming dates currently show as Open on the public Bridal Booking page.</p>`
+                : `<p class="t-muted mb-0">All upcoming dates currently show as Open on the public Bridal Booking page.</p>`
             }
           </div>
         </div>
@@ -1006,7 +995,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- TAB 5: LOOKBOOK & STUDIO PHOTO MANAGER ---------- */
   function renderMediaTab(container) {
     const { media } = state;
     const editing = editingMediaId ? media.find((m) => m.id === editingMediaId) : null;
@@ -1019,14 +1007,14 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
           ${editing ? '<button type="button" class="btn btn-ghost-light btn-sm" id="media-cancel-edit">Upload New Photo Instead</button>' : ''}
         </div>
         <form id="adm-media-form">
-          <div class="field-row-2" style="margin-bottom:14px;">
+          <div class="field-row-2 mb-2">
             <div>
               <label class="form-label" for="mf-slot">Page Section *</label>
               <select class="text-input" id="mf-slot">
                 <option value="gallery" ${(!editing || editing.slot === 'gallery') ? 'selected' : ''}>Bridal Lookbook Page</option>
-                <option value="home_hero" ${(editing && editing.slot === 'home_hero') ? 'selected' : ''}>Home Page · 3D Vanity Mirror</option>
-                <option value="home_signature" ${(editing && editing.slot === 'home_signature') ? 'selected' : ''}>Home Page · Oval Signature Portrait (Replaces current)</option>
-                <option value="about_atelier" ${(editing && editing.slot === 'about_atelier') ? 'selected' : ''}>About Us Page · Main Atelier Photo (Replaces current)</option>
+                <option value="home_hero" ${(editing && editing.slot === 'home_hero') ? 'selected' : ''}>Home Page - 3D Vanity Mirror</option>
+                <option value="home_signature" ${(editing && editing.slot === 'home_signature') ? 'selected' : ''}>Home Page - Oval Signature Portrait</option>
+                <option value="about_atelier" ${(editing && editing.slot === 'about_atelier') ? 'selected' : ''}>About Us Page - Main Studio Photo</option>
               </select>
             </div>
             <div>
@@ -1037,32 +1025,32 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             </div>
           </div>
 
-          <div class="field-row-2" style="margin-bottom:14px;">
+          <div class="field-row-2 mb-2">
             <div>
               <label class="form-label" for="mf-title">Look Title *</label>
-              <input class="text-input" id="mf-title" required value="${esc(editing ? editing.title : '')}" placeholder="e.g. Royal Red Airbrush Bride" />
+              <input class="text-input" id="mf-title" required value="${esc(editing ? editing.title : '')}" placeholder="Royal Red Airbrush Bride" />
             </div>
             <div>
               <label class="form-label" for="mf-loc">Finish / Styling Caption</label>
-              <input class="text-input" id="mf-loc" value="${esc(editing ? editing.location : '')}" placeholder="e.g. Soft Bronze Eyes &amp; Mogra Bun" />
+              <input class="text-input" id="mf-loc" value="${esc(editing ? editing.location : '')}" placeholder="Soft Bronze Eyes &amp; Mogra Bun" />
             </div>
           </div>
 
-          <div class="form-block" style="margin-bottom:16px;">
-            <label class="form-label" for="mf-file">${editing ? 'Replace Photo File (Optional — leave empty to keep existing)' : 'Choose Photo From Phone or PC *'}</label>
-            <label class="upload-drop" for="mf-file" style="display:block;">
+          <div class="form-block mb-2">
+            <label class="form-label" for="mf-file">${editing ? 'Replace Photo File (Optional)' : 'Choose Photo From Phone or PC *'}</label>
+            <label class="upload-drop" for="mf-file">
               <input id="mf-file" type="file" accept="image/*" style="display:none;" />
-              <strong id="mf-file-status">Tap to choose a photo (auto-compressed to fast WebP under 220 KB)</strong>
+              <strong id="mf-file-status" class="t-sm">Tap to choose a photo (auto-compressed to WebP under 220 KB)</strong>
               <img id="mf-preview" class="upload-preview-img" src="${editing ? esc(editing.src) : ''}" ${editing ? '' : 'hidden'} alt="Selected preview" />
             </label>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
-            <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.9rem;cursor:pointer;">
+          <div class="flex-between">
+            <label class="flex-row t-sm" style="cursor:pointer;">
               <input type="checkbox" id="mf-wide" ${editing && editing.wide ? 'checked' : ''} />
               <span>Span wide (2 columns) inside Bridal Lookbook</span>
             </label>
-            <button type="submit" class="btn btn-primary" id="mf-save-btn">${editing ? 'Save Photo Update' : 'Upload & Publish Photo'}</button>
+            <button type="submit" class="btn btn-primary" id="mf-save-btn">${editing ? 'Save Photo Update' : 'Upload &amp; Publish Photo'}</button>
           </div>
         </form>
       </div>
@@ -1070,12 +1058,12 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       <div class="admin-panel-card">
         <div class="admin-panel-head">
           <h2>Current Live Photos (${filteredMedia.length})</h2>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <div class="flex-row">
             ${[
               ['all', 'All'],
               ['home_hero', 'Home Vanity'],
               ['home_signature', 'Home Oval'],
-              ['about_atelier', 'About Atelier'],
+              ['about_atelier', 'About Studio'],
               ['gallery', 'Lookbook']
             ]
               .map(
@@ -1097,10 +1085,10 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 </div>
                 <div class="media-admin-body">
                   <div>
-                    <strong style="font-size:0.95rem;">${esc(m.title)}</strong>
-                    <div style="font-size:0.8rem;color:var(--muted);">${esc(m.category)} · ${esc(m.location)}</div>
+                    <strong class="t-sm">${esc(m.title)}</strong>
+                    <div class="t-xs t-muted">${esc(m.category)} - ${esc(m.location)}</div>
                   </div>
-                  <div class="cms-item-actions" style="margin-top:6px;">
+                  <div class="cms-item-actions mt-1">
                     <button type="button" class="btn btn-ghost-light btn-sm" data-edit-media="${esc(m.id)}">Edit / Replace</button>
                     ${
                       m.slot === 'gallery' || m.slot === 'home_hero'
@@ -1138,7 +1126,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         pendingImageData = res.dataUrl;
         previewImg.src = res.dataUrl;
         previewImg.hidden = false;
-        fileStatus.textContent = `Ready: ${res.width}×${res.height}px (${res.kb} KB optimized)`;
+        fileStatus.textContent = `Ready: ${res.width}x${res.height}px (${res.kb} KB optimized)`;
       } catch (err) {
         pendingImageData = '';
         fileStatus.textContent = err.message;
@@ -1169,7 +1157,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         });
         editingMediaId = null;
         pendingImageData = '';
-        showAdminToast('Lookbook photo published live!');
+        showAdminToast('Lookbook photo published live.');
         await loadAndRenderDashboard();
       } catch (err) {
         showAdminToast(err.message);
@@ -1209,7 +1197,6 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- TAB 6: BRIDE REVIEWS & STUDIO SETTINGS ---------- */
   function renderReviewsSettingsTab(container) {
     const { reviews, studio } = state;
 
@@ -1217,40 +1204,45 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       <div class="admin-split">
         <div class="admin-panel-card">
           <div class="admin-panel-head">
-            <h2>Add Bride Review</h2>
+            <h2>Add Verified Bride Review</h2>
           </div>
+          <p class="t-sm t-muted mb-2">Only real reviews you add here appear on the website. Leave empty to show studio details instead.</p>
           <form id="adm-rev-form">
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="rv-name">Bride Name &amp; Area *</label>
-                <input class="text-input" id="rv-name" required placeholder="e.g. Sakshi Verma · Manhari" />
+                <input class="text-input" id="rv-name" required placeholder="Client name and locality" />
               </div>
               <div>
                 <label class="form-label" for="rv-ev">Makeup Package *</label>
-                <input class="text-input" id="rv-ev" required placeholder="e.g. HD Signature Bridal" />
+                <input class="text-input" id="rv-ev" required placeholder="HD Signature Bridal" />
               </div>
             </div>
-            <div class="form-block" style="margin-bottom:16px;">
+            <div class="form-block mb-2">
               <label class="form-label" for="rv-quote">Review Quote *</label>
-              <textarea class="text-area" id="rv-quote" required placeholder="Paste the bride's real WhatsApp review..."></textarea>
+              <textarea class="text-area" id="rv-quote" required placeholder="Paste the client's real WhatsApp review"></textarea>
             </div>
             <button type="submit" class="btn btn-primary" id="rv-save-btn">Publish Review</button>
           </form>
 
-          <div class="cms-list" style="margin-top:20px;">
-            ${reviews
-              .map(
-                (r) => `
-                <div class="cms-item">
-                  <div>
-                    <strong>${esc(r.bride_name)}</strong>
-                    <div style="font-size:0.78rem;color:var(--mulberry);font-weight:600;">${esc(r.event_type)}</div>
-                    <div style="font-size:0.84rem;color:var(--muted);margin-top:4px;">“${esc(r.quote)}”</div>
-                  </div>
-                  <button type="button" class="btn btn-danger btn-sm" data-del-rev="${esc(r.id)}">Remove</button>
-                </div>`
-              )
-              .join('')}
+          <div class="cms-list mt-3">
+            ${
+              reviews.length
+                ? reviews
+                    .map(
+                      (r) => `
+                      <div class="cms-item">
+                        <div>
+                          <strong>${esc(r.bride_name)}</strong>
+                          <div class="t-xs t-mulberry t-semi">${esc(r.event_type)}</div>
+                          <div class="t-sm t-muted mt-1">"${esc(r.quote)}"</div>
+                        </div>
+                        <button type="button" class="btn btn-danger btn-sm" data-del-rev="${esc(r.id)}">Remove</button>
+                      </div>`
+                    )
+                    .join('')
+                : `<p class="t-sm t-muted mb-0">No client reviews published yet.</p>`
+            }
           </div>
         </div>
 
@@ -1259,7 +1251,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             <h2>Studio Profile &amp; Sider Rate</h2>
           </div>
           <form id="adm-studio-form">
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="st-name">Studio Full Name</label>
                 <input class="text-input" id="st-name" value="${esc(studio.name)}" required />
@@ -1269,7 +1261,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 <input class="text-input" id="st-short" value="${esc(studio.shortName || 'G L Makeover')}" required />
               </div>
             </div>
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="st-wa">WhatsApp Number (With 91)</label>
                 <input class="text-input" id="st-wa" value="${esc(studio.whatsapp)}" required />
@@ -1279,9 +1271,9 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 <input class="text-input" id="st-phone" value="${esc(studio.phone)}" required />
               </div>
             </div>
-            <div class="form-block field-row-2" style="margin-bottom:14px;">
+            <div class="form-block field-row-2 mb-2">
               <div>
-                <label class="form-label" for="st-sider">Extra Sider Makeup Rate (₹ / person)</label>
+                <label class="form-label" for="st-sider">Extra Sider Rate (₹ / person)</label>
                 <input class="text-input" id="st-sider" type="number" min="500" max="25000" value="${esc(studio.siderPrice || 2500)}" required />
               </div>
               <div>
@@ -1289,11 +1281,11 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 <input class="text-input" id="st-hours" value="${esc(studio.hours)}" required />
               </div>
             </div>
-            <div class="form-block" style="margin-bottom:14px;">
+            <div class="form-block mb-2">
               <label class="form-label" for="st-city">Studio Address</label>
               <input class="text-input" id="st-city" value="${esc(studio.city)}" required />
             </div>
-            <div class="form-block" style="margin-bottom:18px;">
+            <div class="form-block mb-3">
               <label class="form-label" for="st-maps">Google Maps Link</label>
               <input class="text-input" id="st-maps" value="${esc(studio.mapsUrl)}" />
             </div>
@@ -1359,7 +1351,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             mapsUrl: container.querySelector('#st-maps').value.trim()
           })
         });
-        showAdminToast('Studio profile & Sider rate updated live.');
+        showAdminToast('Studio profile and Sider rate updated live.');
         await loadAndRenderDashboard();
       } catch (err) {
         showAdminToast(err.message);
@@ -1369,8 +1361,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     });
   }
 
-  /* ---------- Bootstrap Admin Session Check ---------- */
-  rootEl.innerHTML = `<section class="admin-login-wrap"><p style="color:var(--taupe);">Checking atelier session...</p></section>`;
+  rootEl.innerHTML = `<section class="admin-login-wrap"><p class="t-taupe">Checking atelier session...</p></section>`;
   try {
     const sess = await apiFetch('/api/v1/makeover-auth/session');
     if (sess.authenticated) {
