@@ -1,13 +1,12 @@
 /* ==========================================================================
    Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad
-   Hardened Cloudflare Worker + D1 Backend
-   Same-origin hidden API (/api/v1/*), HMAC-SHA256 HttpOnly sessions,
-   timingSafeEqual auth, IP + global lockouts, CSRF guards, server-side
-   package + add-on + sider pricing, Bridal Slot Availability Calendar,
-   Bride Reviews, Bridal Leads Pipeline, Studio Settings, and /m/:id media.
+   Hardened Cloudflare Worker + D1 Backend (v2.0)
+   Real bridal portfolio metadata, zero fake reviews, zero dead links,
+   same-origin /api/v1/* API, HMAC-SHA256 HttpOnly sessions, timingSafeEqual,
+   server-side pricing, Bridal Slot Calendar, and edge-cached /m/:id media.
    ========================================================================== */
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '2.0.0';
 const COOKIE_NAME = '__Host-gl_adm';
 const DEV_COOKIE_NAME = 'gl_adm';
 const SESSION_TTL_SEC = 60 * 60 * 12;
@@ -20,8 +19,8 @@ const ALLOWED_CATEGORIES = new Set([
   'HD Bridal',
   'Airbrush Bridal',
   'Reception Glam',
-  'Haldi & Mehendi',
-  'Hairstyling & Sider',
+  'Engagement & Party',
+  'Hairstyling & Draping',
   'Atelier'
 ]);
 const ALLOWED_SHIFTS = new Set(['Early Morning', 'Morning / Day', 'Afternoon', 'Evening / Night']);
@@ -43,9 +42,9 @@ const DEFAULT_STUDIO = {
   city: 'Manhari, Farrukhabad, UP',
   whatsapp: '916307855239',
   phone: '+91 63078 55239',
-  hours: 'Daily · 10:00 AM to 8:30 PM',
+  hours: 'Daily, 10:00 AM to 8:30 PM',
   siderPrice: 2500,
-  instagram: 'https://www.instagram.com/',
+  instagram: '',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=G+L+makeover+Manhari+Farrukhabad'
 };
 
@@ -53,7 +52,7 @@ const DEFAULT_OFFER = {
   active: true,
   title: 'Bridal Season Offer',
   percent: 12,
-  note: 'Flat 12% off on HD & Airbrush Bridal Makeup slots booked 30+ days ahead',
+  note: 'Flat 12% off on HD and Airbrush Bridal Makeup slots booked 30+ days ahead',
   validTill: '31 Dec 2026'
 };
 
@@ -61,7 +60,7 @@ const SEED_PLANS = [
   {
     id: 'party-sider-glam',
     name: 'Party & Sider Makeup',
-    tagline: 'Luminous soft-glam makeup and styled hair for sisters, mothers, bridesmaids, and family guests.',
+    tagline: 'Soft-glam makeup and styled hair for sisters, mothers, bridesmaids, and family guests.',
     price: 2999,
     duration: '1.5 Hours Prep',
     finish_scope: 'HD Dewy or Soft Matte Finish',
@@ -78,15 +77,15 @@ const SEED_PLANS = [
   {
     id: 'haldi-mehendi-dewy',
     name: 'Haldi & Mehendi Dewy Look',
-    tagline: 'Breathable, sweat-resistant daytime bridal radiance paired with fresh floral hairstyling.',
+    tagline: 'Breathable, sweat-resistant daytime bridal radiance paired with floral hairstyling.',
     price: 6999,
     duration: '2 Hours Prep',
     finish_scope: 'Daylight Natural Dewy Finish',
     deliverables: [
-      'Hydrating glass-skin prep built for outdoor daytime sunlight',
-      'Soft peach-gold blush, kohl-rimmed eyes, and glossy tint lip',
-      'Braid, half-up curls, or floral jewellery placement',
-      'Outfit & dupatta draping with waterproof setting mist'
+      'Hydrating skin prep built for outdoor daytime sunlight',
+      'Soft blush, defined eyes, and long-wear satin lip',
+      'Braid, soft curls, or floral jewellery placement',
+      'Outfit and dupatta draping with waterproof setting mist'
     ],
     sort_order: 2,
     views: 0,
@@ -95,15 +94,15 @@ const SEED_PLANS = [
   {
     id: 'engagement-reception-glam',
     name: 'Engagement & Reception Glam',
-    tagline: 'Camera-ready evening glamour with sculpted bronze-smoky eyes, champagne highlight, and Hollywood waves.',
+    tagline: 'Camera-ready evening glamour with sculpted shimmer eyes, luminous highlight, and styled hair.',
     price: 9999,
     duration: '2.5 Hours Prep',
-    finish_scope: 'Luxury HD Evening Glam (MAC / Huda / NARS)',
+    finish_scope: 'HD Evening Glam Finish',
     deliverables: [
-      'International luxury kit (MAC, Huda Beauty, NARS, Bobbi Brown)',
-      'Custom smoky or rose-shimmer eyes with mink-feel lashes & lenses',
-      'Signature Hollywood waves, sleek bun, or pearl-pinned styling',
-      'Gown or lehenga draping + jewelry setting included'
+      'Skin-matched HD complexion with smooth photo finish',
+      'Custom smoky or shimmer eye artistry with lashes and lenses',
+      'Signature soft curls, braided updo, or structured waves',
+      'Gown or lehenga draping and jewelry setting included'
     ],
     sort_order: 3,
     views: 0,
@@ -112,15 +111,14 @@ const SEED_PLANS = [
   {
     id: 'hd-signature-bridal',
     name: 'HD Signature Bridal Makeup',
-    tagline: 'Our signature Farrukhabad wedding look—true skin tone matching, crease-free longevity, and full bridal draping.',
+    tagline: 'Our signature Farrukhabad wedding look with true skin-tone matching and full bridal draping.',
     price: 15999,
     duration: '3.5 Hours Prep',
     finish_scope: 'High-Definition Long-Wear Bridal (16+ Hours)',
     deliverables: [
-      'Full luxury international kit (MAC, NARS, Huda Beauty, Estée Lauder)',
       'Custom undertone matching with zero grey cast or cakey finish',
-      'Premium mink-effect lashes, colored contact lenses & nail polish',
-      'Sculpted bridal bun with fresh mogra/rose setting + hair padding',
+      'Sculpted bridal eye makeup, mink-effect lashes, and contact lenses',
+      'Braided bridal bun with floral gajra setting and hair padding',
       'Complete bridal jewellery setting and double dupatta pinning'
     ],
     sort_order: 4,
@@ -130,16 +128,15 @@ const SEED_PLANS = [
   {
     id: 'luxury-airbrush-bridal',
     name: 'Luxury Airbrush Bridal Atelier',
-    tagline: 'Feather-light silicone airbrush base that stays water-resistant and photo-flawless from varmala to vidaai.',
+    tagline: 'Feather-light silicone airbrush base built to stay water-resistant from varmala to vidaai.',
     price: 22999,
     duration: '4 Hours Prep',
-    finish_scope: 'Water-Resistant Silicone Airbrush + Luxury Kit',
+    finish_scope: 'Water-Resistant Silicone Airbrush Finish',
     deliverables: [
-      'Temptu / Kett silicone airbrush foundation for ultra-smooth skin texture',
-      'Charlotte Tilbury, NARS, Bobbi Brown & Dior complexion finishing',
-      'Custom bridal eye artistry, premium lashes, contact lenses & press-on nails',
-      'Advance hair styling with extensions/padding & fresh floral gajra work',
-      'Double dupatta architectural draping + mini touch-up lip & blot kit'
+      'Ultra-fine silicone airbrush foundation for smooth skin texture',
+      'Custom bridal eye artistry, premium lashes, lenses, and nail finish',
+      'Advance hair styling with padding and fresh floral gajra work',
+      'Double dupatta architectural draping and mini touch-up kit'
     ],
     sort_order: 5,
     views: 0,
@@ -148,54 +145,34 @@ const SEED_PLANS = [
 ];
 
 const SEED_ADDONS = [
-  { id: 'addon-hair-ext', name: 'Original Human-Blend Hair Extensions', price: 1500, note: 'Added volume and length matched to your natural hair shade', sort_order: 1 },
-  { id: 'addon-double-drape', name: 'Double Dupatta & Heavy Lehenga Draping', price: 1200, note: 'Architectural pleating and pin-work for heavy bridal veils', sort_order: 2 },
-  { id: 'addon-bridal-nails', name: 'Gel / Acrylic Bridal Nail Extensions', price: 1400, note: 'Custom French tip, pearl, or neutral champagne bridal nails', sort_order: 3 },
+  { id: 'addon-hair-ext', name: 'Natural-Blend Hair Extensions', price: 1500, note: 'Added volume and length matched to your natural hair shade', sort_order: 1 },
+  { id: 'addon-double-drape', name: 'Double Dupatta & Heavy Lehenga Draping', price: 1200, note: 'Clean pleating and secure pin-work for heavy bridal veils', sort_order: 2 },
+  { id: 'addon-bridal-nails', name: 'Gel / Acrylic Bridal Nail Extensions', price: 1400, note: 'French tip, pearl, or neutral bridal nail styling', sort_order: 3 },
   { id: 'addon-bridal-trial', name: 'Pre-Wedding Makeup Shade & Eye Trial', price: 2500, note: '90-minute studio session to finalize base undertone and eye look', sort_order: 4 },
-  { id: 'addon-venue-kit', name: 'On-Venue Bridal Suite Travel Setup', price: 2500, note: 'Portable vanity ring light & full team travel within Farrukhabad', sort_order: 5 }
+  { id: 'addon-venue-kit', name: 'On-Venue Bridal Suite Travel Setup', price: 2500, note: 'Portable studio lighting and artist team travel within Farrukhabad', sort_order: 5 }
 ];
 
 const SEED_MEDIA = [
-  { id: 'hero-1', slot: 'home_hero', category: 'HD Bridal', title: 'Velvet Mulberry HD Bridal', location: 'HD Bridal · Luminous Skin & Kundan', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: 1, sort_order: 1 },
-  { id: 'hero-2', slot: 'home_hero', category: 'Airbrush Bridal', title: 'Ivory & Champagne Airbrush Bride', location: 'Airbrush Bridal · Water-Resistant Dewy Finish', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: 1, sort_order: 2 },
-  { id: 'hero-3', slot: 'home_hero', category: 'Reception Glam', title: 'Bronze Smoky Reception Glam', location: 'Reception · Hollywood Waves & Satin Lip', src: '/assets/photos/04-reception-smoky-glam.webp', wide: 0, sort_order: 3 },
-  { id: 'hero-4', slot: 'home_hero', category: 'Reception Glam', title: 'Rose-Champagne Engagement Look', location: 'Engagement · Soft Shimmer & Pearl Curls', src: '/assets/photos/05-engagement-rose-glam.webp', wide: 1, sort_order: 4 },
-  { id: 'home-sig-main', slot: 'home_signature', category: 'HD Bridal', title: 'Timeless Natural-Light HD Bride', location: 'True Skin Tone Finish · Manhari Studio', src: '/assets/photos/02-hd-bridal-window.webp', wide: 0, sort_order: 1 },
-  { id: 'about-atelier-main', slot: 'about_atelier', category: 'Atelier', title: 'Gorgeous Look Vanity & Luxury Kit', location: 'Manhari, Farrukhabad · Sanitized Brushes & International Kit', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: 1, sort_order: 1 },
-  { id: 'gal-1', slot: 'gallery', category: 'HD Bridal', title: 'Velvet Mulberry HD Bridal', location: 'Deep Zari Lehenga & Rose-Mulberry Lip', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: 1, sort_order: 1 },
-  { id: 'gal-2', slot: 'gallery', category: 'HD Bridal', title: 'Natural-Light Window Bridal Portrait', location: 'Warm Golden Glow & Sculpted Bronze Eyes', src: '/assets/photos/02-hd-bridal-window.webp', wide: 0, sort_order: 2 },
-  { id: 'gal-3', slot: 'gallery', category: 'Airbrush Bridal', title: 'Ivory & Polki Airbrush Bridal', location: 'Breathable Silicone Airbrush Complexion', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: 1, sort_order: 3 },
-  { id: 'gal-4', slot: 'gallery', category: 'Reception Glam', title: 'Espresso-Bronze Smoky Reception', location: 'Evening Cocktail Waves & Radiant Highlight', src: '/assets/photos/04-reception-smoky-glam.webp', wide: 0, sort_order: 4 },
-  { id: 'gal-5', slot: 'gallery', category: 'Reception Glam', title: 'Pastel Rose Engagement Soft Glam', location: 'Half-Up Curls & Glossy Berry-Nude Lip', src: '/assets/photos/05-engagement-rose-glam.webp', wide: 1, sort_order: 5 },
-  { id: 'gal-6', slot: 'gallery', category: 'Haldi & Mehendi', title: 'Sunlit Floral Haldi Dewy Look', location: 'Fresh Mogra Jewellery & Glass-Skin Finish', src: '/assets/photos/06-haldi-dewy-floral.webp', wide: 1, sort_order: 6 },
-  { id: 'gal-7', slot: 'gallery', category: 'Hairstyling & Sider', title: 'Mogra Gajra & Rose Bridal Bun', location: 'Sculpted Low Bun & Dupatta Pinning', src: '/assets/photos/07-bridal-floral-bun.webp', wide: 0, sort_order: 7 },
-  { id: 'gal-8', slot: 'gallery', category: 'Hairstyling & Sider', title: 'Bridesmaid & Sider Silk Saree Glam', location: 'Soft Copper Shimmer & Bouncy Waves', src: '/assets/photos/08-party-sider-sage.webp', wide: 0, sort_order: 8 },
-  { id: 'gal-9', slot: 'gallery', category: 'HD Bridal', title: 'Final Bridal Veil Draping Touch-Up', location: 'Bridal Suite Setting & Jewellery Pin-Work', src: '/assets/photos/09-bridal-veil-draping.webp', wide: 1, sort_order: 9 }
+  { id: 'hero-1', slot: 'home_hero', category: 'HD Bridal', title: 'Royal Red & Emerald Bridal', location: 'HD Bridal - Braided Bun, Matha Patti & Emerald Kundan', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: 1, sort_order: 1 },
+  { id: 'hero-2', slot: 'home_hero', category: 'Airbrush Bridal', title: 'Rani Pink & Diamond Bridal', location: 'Airbrush Bridal - Soft Shimmer Eyes & Silver Jewellery', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: 1, sort_order: 2 },
+  { id: 'hero-3', slot: 'home_hero', category: 'Reception Glam', title: 'Wine Sequin Reception Glam', location: 'Reception - Braided Updo & Shimmer Rose Eyes', src: '/assets/photos/04-reception-smoky-glam.webp', wide: 0, sort_order: 3 },
+  { id: 'hero-4', slot: 'home_hero', category: 'Engagement & Party', title: 'Lavender Gown Engagement Look', location: 'Engagement - Glitter Cut-Crease & Soft Wavy Curls', src: '/assets/photos/05-engagement-rose-glam.webp', wide: 1, sort_order: 4 },
+  { id: 'home-sig-main', slot: 'home_signature', category: 'HD Bridal', title: 'Coral Rose-Gold Signature Bride', location: 'True Skin-Tone HD Finish - Manhari Studio', src: '/assets/photos/02-hd-bridal-window.webp', wide: 0, sort_order: 1 },
+  { id: 'about-atelier-main', slot: 'about_atelier', category: 'HD Bridal', title: 'Mauve Pearl Bridal Portrait', location: 'Gorgeous Look Makeover - Manhari, Farrukhabad', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: 1, sort_order: 1 },
+  { id: 'gal-1', slot: 'gallery', category: 'HD Bridal', title: 'Royal Red & Emerald Bridal', location: 'Classic Red Velvet, Emerald Rani Haar & Floral Bun', src: '/assets/photos/01-hero-bridal-velvet.webp', wide: 1, sort_order: 1 },
+  { id: 'gal-2', slot: 'gallery', category: 'HD Bridal', title: 'Coral Rose-Gold Signature Bride', location: 'Soft Luminous HD Base & Rose-Gold Kundan Setting', src: '/assets/photos/02-hd-bridal-window.webp', wide: 0, sort_order: 2 },
+  { id: 'gal-3', slot: 'gallery', category: 'Airbrush Bridal', title: 'Rani Pink & Diamond Bridal', location: 'Dewy Airbrush Finish with Silver Matha Patti & Kaleeras', src: '/assets/photos/03-airbrush-ivory-bride.webp', wide: 1, sort_order: 3 },
+  { id: 'gal-4', slot: 'gallery', category: 'Reception Glam', title: 'Wine Sequin Reception Glam', location: 'Sculpted Braided Updo & Soft Berry-Rose Glow', src: '/assets/photos/04-reception-smoky-glam.webp', wide: 0, sort_order: 4 },
+  { id: 'gal-5', slot: 'gallery', category: 'Engagement & Party', title: 'Lavender Gown Engagement Look', location: 'Voluminous Hollywood Curls & Shimmer Eye Artistry', src: '/assets/photos/05-engagement-rose-glam.webp', wide: 1, sort_order: 5 },
+  { id: 'gal-6', slot: 'gallery', category: 'HD Bridal', title: 'Classic Crimson & Emerald Close-Up', location: 'Bold Matte Red Lip, Delicate Nath & Open Waves', src: '/assets/photos/06-haldi-dewy-floral.webp', wide: 1, sort_order: 6 },
+  { id: 'gal-7', slot: 'gallery', category: 'Hairstyling & Draping', title: 'Mogra Gajra & Classic Red Veil', location: 'Fresh Jasmine Gajra, Emerald Choker & Bridal Draping', src: '/assets/photos/07-bridal-floral-bun.webp', wide: 0, sort_order: 7 },
+  { id: 'gal-8', slot: 'gallery', category: 'Reception Glam', title: 'Emerald Velvet Heritage Portrait', location: 'Soft Matte Nude Lip, Bold Liner & Gold Jewellery', src: '/assets/photos/08-party-sider-sage.webp', wide: 0, sort_order: 8 },
+  { id: 'gal-9', slot: 'gallery', category: 'Airbrush Bridal', title: 'Golden Glitter Eyes & Royal Passa', location: 'Gold Shimmer Lids, Pearl Passa & Satin Nude Lip', src: '/assets/photos/09-bridal-veil-draping.webp', wide: 1, sort_order: 9 },
+  { id: 'gal-10', slot: 'gallery', category: 'Hairstyling & Draping', title: 'Mauve Plum Pearl Bridal Setting', location: 'Layered Pearl Choker, Bridal Chooda & Veil Pin-Work', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: 1, sort_order: 10 }
 ];
 
-const SEED_REVIEWS = [
-  {
-    id: 'rev-1',
-    bride_name: 'Anjali Shukla · Fatehgarh',
-    event_type: 'Luxury Airbrush Bridal',
-    quote: 'My skin looked like real glowing skin—not chalky or heavy at all. Even after four hours beside the phera fire, my eyeliner and base stayed completely fresh.',
-    sort_order: 1
-  },
-  {
-    id: 'rev-2',
-    bride_name: 'Priya & Sisters · Manhari',
-    event_type: 'HD Signature Bridal + 3 Siders',
-    quote: 'They used authentic MAC and Huda products right in front of us, finished all four of us right on time, and pinned my heavy double dupatta so neatly it never slipped once.',
-    sort_order: 2
-  },
-  {
-    id: 'rev-3',
-    bride_name: 'Ritu Katiyar · Awas Vikas Colony',
-    event_type: 'Engagement & Reception Glam',
-    quote: 'Soft bronze smoky eyes and Hollywood waves looked amazing in both phone photos and wedding video. Everyone asked which studio in Farrukhabad did my look.',
-    sort_order: 3
-  }
-];
+/* Real reviews only: starts empty until studio owner publishes verified client reviews in Admin */
+const SEED_REVIEWS = [];
 
 const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS plans (
@@ -293,7 +270,6 @@ const SCHEMA_STATEMENTS = [
 let schemaReady = false;
 let lastPruneMs = 0;
 
-/* ---------- Security Headers & Response Helpers ---------- */
 function buildSecurityHeaders(extra = {}) {
   return {
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -327,7 +303,6 @@ function jsonRes(body, status = 200, extraHeaders = {}) {
   });
 }
 
-/* ---------- Sanitization & Crypto Helpers ---------- */
 function T(v, max = 160) {
   if (typeof v !== 'string') return '';
   return v.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -418,7 +393,6 @@ async function hmacSign(secret, payload) {
   return bytesToHex(sig);
 }
 
-/* ---------- CSRF & JSON Body Guards ---------- */
 function checkCsrf(request) {
   const method = request.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD') return null;
@@ -462,7 +436,6 @@ async function readJsonBody(request, maxBytes = MAX_JSON_BYTES) {
   }
 }
 
-/* ---------- D1 Schema Bootstrap & Auto-Seed ---------- */
 async function ensureSchema(env) {
   if (schemaReady) return;
   if (!env.DB) throw new Error('D1 database binding DB is missing.');
@@ -470,11 +443,10 @@ async function ensureSchema(env) {
   await env.DB.batch(SCHEMA_STATEMENTS.map((sql) => env.DB.prepare(sql)));
 
   const now = Date.now();
-  const [planC, addonC, mediaC, revC, pepRow] = await Promise.all([
+  const [planC, addonC, mediaC, pepRow] = await Promise.all([
     env.DB.prepare('SELECT COUNT(*) AS c FROM plans').first(),
     env.DB.prepare('SELECT COUNT(*) AS c FROM addons').first(),
     env.DB.prepare('SELECT COUNT(*) AS c FROM media').first(),
-    env.DB.prepare('SELECT COUNT(*) AS c FROM reviews').first(),
     env.DB.prepare("SELECT v FROM settings WHERE k='secret_pepper'").first()
   ]);
 
@@ -521,14 +493,17 @@ async function ensureSchema(env) {
     );
   }
 
-  if (!revC || Number(revC.c) === 0) {
-    await env.DB.batch(
-      SEED_REVIEWS.map((r) =>
-        env.DB.prepare(
-          'INSERT OR IGNORE INTO reviews(id,bride_name,event_type,quote,sort_order,created_at) VALUES(?,?,?,?,?,?)'
-        ).bind(r.id, r.bride_name, r.event_type, r.quote, r.sort_order, now)
-      )
-    );
+  if (SEED_REVIEWS.length > 0) {
+    const revC = await env.DB.prepare('SELECT COUNT(*) AS c FROM reviews').first();
+    if (!revC || Number(revC.c) === 0) {
+      await env.DB.batch(
+        SEED_REVIEWS.map((r) =>
+          env.DB.prepare(
+            'INSERT OR IGNORE INTO reviews(id,bride_name,event_type,quote,sort_order,created_at) VALUES(?,?,?,?,?,?)'
+          ).bind(r.id, r.bride_name, r.event_type, r.quote, r.sort_order, now)
+        )
+      );
+    }
   }
 
   if (!pepRow) {
@@ -595,7 +570,6 @@ async function checkRateLimit(env, key, limit, windowMs) {
   return { allowed: true, count: next };
 }
 
-/* ---------- Admin Session Auth ---------- */
 async function createAdminCookie(request, env) {
   const pepper = await getPepper(env);
   const ver = await getAdminVer(env);
@@ -638,7 +612,6 @@ async function verifyAdminSession(request, env) {
   }
 }
 
-/* ---------- Domain Helpers ---------- */
 function parsePlanRow(row) {
   let deliverables = [];
   try {
@@ -743,7 +716,6 @@ async function fetchPublicPayload(env, includePrivateNotes = false) {
   };
 }
 
-/* ---------- Main Worker Fetch Handler ---------- */
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -754,7 +726,6 @@ export default {
       return jsonRes({ error: 'Invalid path.' }, 400);
     }
 
-    // 1. Edge-cached uploaded bridal lookbook photos (/m/:id)
     if (method === 'GET' && path.startsWith('/m/')) {
       const id = path.slice(3).trim();
       if (!/^[a-zA-Z0-9_-]{6,64}$/.test(id)) {
@@ -781,7 +752,6 @@ export default {
       }
     }
 
-    // 2. Hidden Same-Origin API Namespace (/api/v1/*)
     if (path.startsWith('/api/v1/')) {
       const csrfErr = checkCsrf(request);
       if (csrfErr) return csrfErr;
@@ -793,7 +763,6 @@ export default {
         return jsonRes({ error: 'Database unavailable.' }, 503);
       }
 
-      // Live Health Check
       if (method === 'GET' && path === '/api/v1/health') {
         return jsonRes({
           ok: true,
@@ -803,12 +772,10 @@ export default {
         });
       }
 
-      // Public bootstrap payload
       if (method === 'GET' && path === '/api/v1/bootstrap') {
         return jsonRes(await fetchPublicPayload(env, false));
       }
 
-      // Atomic hourly IP-deduped visit pulse (package views & lookbook category views)
       if (method === 'POST' && path === '/api/v1/pulse') {
         const parsed = await readJsonBody(request, 2048);
         if (parsed.error) return parsed.error;
@@ -845,7 +812,6 @@ export default {
         return jsonRes({ error: 'Invalid pulse target.' }, 400);
       }
 
-      // Public Bridal Slot Booking Log (server-side recomputes package + offer + add-ons + siders)
       if (method === 'POST' && path === '/api/v1/book') {
         const ip = getClientIp(request);
         const rl = await checkRateLimit(env, `bk:${ip}`, 10, 10 * 60 * 1000);
@@ -932,13 +898,11 @@ export default {
         return jsonRes({ ok: true, quotedPrice: grandTotal, offerApplied: offerLabel });
       }
 
-      // Admin session check
       if (method === 'GET' && path === '/api/v1/makeover-auth/session') {
         const authed = await verifyAdminSession(request, env);
         return jsonRes({ authenticated: authed, adminConfigured: Boolean(env.ADMIN_PASSWORD) });
       }
 
-      // Admin login (SHA-256 + timingSafeEqual + per-IP & global lockouts)
       if (method === 'POST' && path === '/api/v1/makeover-auth/login') {
         if (!env.ADMIN_PASSWORD) {
           return jsonRes({ error: 'ADMIN_PASSWORD secret is not configured on Cloudflare yet.' }, 503);
@@ -985,7 +949,6 @@ export default {
         return jsonRes({ ok: true }, 200, { 'Set-Cookie': setCookie });
       }
 
-      // Admin logout (revokes all devices via admin_ver epoch bump)
       if (method === 'POST' && path === '/api/v1/makeover-auth/logout') {
         const authed = await verifyAdminSession(request, env);
         if (authed) {
@@ -996,12 +959,10 @@ export default {
         return jsonRes({ ok: true }, 200, { 'Set-Cookie': clearAdminCookie(request) });
       }
 
-      // ---- Protected CMS Endpoints (/api/v1/makeover-cms/*) ----
       if (path.startsWith('/api/v1/makeover-cms/')) {
         const authed = await verifyAdminSession(request, env);
         if (!authed) return jsonRes({ error: 'Unauthorized.' }, 401);
 
-        // Full Admin Overview
         if (method === 'GET' && path === '/api/v1/makeover-cms/overview') {
           const [pub, bookingsRes, catViews] = await Promise.all([
             fetchPublicPayload(env, true),
@@ -1037,7 +998,6 @@ export default {
           });
         }
 
-        // Create / Edit Makeup Package
         if (method === 'POST' && path === '/api/v1/makeover-cms/plans') {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1047,7 +1007,7 @@ export default {
           const tagline = T(p.tagline, 260);
           const price = Math.round(Number(p.price));
           const duration = T(p.duration, 80);
-          const finishScope = T(p.finish_scope || 'Luxury HD Finish', 120);
+          const finishScope = T(p.finish_scope || 'HD Finish', 120);
           const sortOrder = Math.max(1, Math.min(99, Math.round(Number(p.sort_order || 5))));
           const deliverables = (Array.isArray(p.deliverables) ? p.deliverables : [])
             .map((d) => T(String(d), 180))
@@ -1088,7 +1048,6 @@ export default {
           return jsonRes({ ok: true, id: newId });
         }
 
-        // Delete Makeup Package
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/plans/')) {
           const id = T(path.slice('/api/v1/makeover-cms/plans/'.length), 64);
           if (!/^[a-zA-Z0-9_-]{2,64}$/.test(id)) return jsonRes({ error: 'Invalid plan ID.' }, 400);
@@ -1100,7 +1059,6 @@ export default {
           return jsonRes({ ok: true });
         }
 
-        // Create / Edit Styling Add-On
         if (method === 'POST' && path === '/api/v1/makeover-cms/addons') {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1135,7 +1093,6 @@ export default {
           return jsonRes({ ok: true, id: newId });
         }
 
-        // Delete Styling Add-On
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/addons/')) {
           const id = T(path.slice('/api/v1/makeover-cms/addons/'.length), 64);
           if (!/^[a-zA-Z0-9_-]{2,64}$/.test(id)) return jsonRes({ error: 'Invalid add-on ID.' }, 400);
@@ -1143,7 +1100,6 @@ export default {
           return jsonRes({ ok: true });
         }
 
-        // Update Live Bridal Offer
         if (method === 'PUT' && path === '/api/v1/makeover-cms/offer') {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1162,7 +1118,6 @@ export default {
           return jsonRes({ ok: true, offer: nextOffer });
         }
 
-        // Mark Bridal Slot Date Full / Limited
         if (method === 'POST' && path === '/api/v1/makeover-cms/dates') {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1184,7 +1139,6 @@ export default {
           return jsonRes({ ok: true, event_date: eventDate });
         }
 
-        // Re-open Bridal Slot Date
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/dates/')) {
           const eventDate = T(path.slice('/api/v1/makeover-cms/dates/'.length), 16);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return jsonRes({ error: 'Invalid date.' }, 400);
@@ -1192,7 +1146,6 @@ export default {
           return jsonRes({ ok: true });
         }
 
-        // Upload / Replace / Edit Lookbook or Studio Photo
         if (method === 'POST' && path === '/api/v1/makeover-cms/media') {
           const parsed = await readJsonBody(request, MAX_UPLOAD_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1270,7 +1223,6 @@ export default {
           return jsonRes({ ok: true, id: mediaId, src: newSrc });
         }
 
-        // Delete Lookbook Photo
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/media/')) {
           const id = T(path.slice('/api/v1/makeover-cms/media/'.length), 64);
           if (!/^[a-zA-Z0-9_-]{2,64}$/.test(id)) return jsonRes({ error: 'Invalid media ID.' }, 400);
@@ -1292,7 +1244,6 @@ export default {
           return jsonRes({ ok: true });
         }
 
-        // Add Bride Review
         if (method === 'POST' && path === '/api/v1/makeover-cms/reviews') {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1313,7 +1264,6 @@ export default {
           return jsonRes({ ok: true, id });
         }
 
-        // Delete Bride Review
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/reviews/')) {
           const id = T(path.slice('/api/v1/makeover-cms/reviews/'.length), 64);
           if (!/^[a-zA-Z0-9_-]{2,64}$/.test(id)) return jsonRes({ error: 'Invalid review ID.' }, 400);
@@ -1321,7 +1271,6 @@ export default {
           return jsonRes({ ok: true });
         }
 
-        // Update Bridal Lead Status
         if (method === 'PATCH' && path.startsWith('/api/v1/makeover-cms/bookings/')) {
           const id = Number(path.slice('/api/v1/makeover-cms/bookings/'.length));
           if (!Number.isInteger(id) || id <= 0) return jsonRes({ error: 'Invalid booking ID.' }, 400);
@@ -1333,7 +1282,6 @@ export default {
           return jsonRes({ ok: true, status });
         }
 
-        // Delete Bridal Lead
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/bookings/')) {
           const id = Number(path.slice('/api/v1/makeover-cms/bookings/'.length));
           if (!Number.isInteger(id) || id <= 0) return jsonRes({ error: 'Invalid booking ID.' }, 400);
@@ -1341,7 +1289,6 @@ export default {
           return jsonRes({ ok: true });
         }
 
-        // Update Studio Profile & Sider Rate
         if (method === 'PUT' && path === '/api/v1/makeover-cms/studio') {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
@@ -1349,7 +1296,7 @@ export default {
           const current = await getSettingJson(env, 'studio', DEFAULT_STUDIO);
           const rawWa = T(s.whatsapp || current.whatsapp, 20).replace(/[^0-9]/g, '');
           const cleanWa = rawWa.length === 10 ? '91' + rawWa : rawWa.length >= 11 ? rawWa : current.whatsapp;
-          const ig = T(s.instagram || current.instagram, 200);
+          const ig = T(s.instagram || '', 200);
           const maps = T(s.mapsUrl || current.mapsUrl, 240);
           const siderPrice = Math.max(500, Math.min(25000, Math.round(Number(s.siderPrice || current.siderPrice || 2500))));
 
@@ -1361,7 +1308,7 @@ export default {
             phone: T(s.phone || current.phone, 28) || current.phone,
             hours: T(s.hours || current.hours, 80) || current.hours,
             siderPrice,
-            instagram: /^https?:\/\//i.test(ig) ? ig : current.instagram,
+            instagram: /^https?:\/\/(www\.)?instagram\.com\/.+/i.test(ig) ? ig : '',
             mapsUrl: /^https?:\/\//i.test(maps) ? maps : current.mapsUrl
           };
           await env.DB.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('studio', ?)")
@@ -1376,7 +1323,6 @@ export default {
       return jsonRes({ error: 'Endpoint not found.' }, 404);
     }
 
-    // 3. Static Assets Serving + No-Store HTML + True HTTP 404
     if (!env.ASSETS) {
       return new Response('Assets binding missing.', { status: 500, headers: buildSecurityHeaders() });
     }
