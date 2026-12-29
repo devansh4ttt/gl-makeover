@@ -1,9 +1,9 @@
-# Gorgeous Look Makeover (G L Makeover) - Production Deployment Guide (v2.0)
+# Gorgeous Look Makeover (G L Makeover) - Production Deployment Guide (v2.2 Final)
 
 Everything runs on ₹0/month using Cloudflare Workers (Static Assets) + Cloudflare D1 SQLite. No external database, no S3 bucket, and zero exposed API keys.
 
 ## 1. Exact GitHub Repository Layout
-Unzip `gl-makeover-v2-production.zip` and place all 20 inner files directly at the root of a new Private GitHub repository (e.g., `gl-makeover`):
+Unzip `gl-makeover-final.zip` and place all 20 inner files directly at the root of a new Private GitHub repository (e.g., `gl-makeover`):
 
 ```text
 gl-makeover/
@@ -37,10 +37,10 @@ gl-makeover/
 1. Open Cloudflare Dashboard -> Storage & Databases -> D1 SQL Database -> Create.
 2. Name it `gl-makeover-db` and click Create.
 3. Copy the Database ID and replace `REPLACE_WITH_YOUR_D1_DATABASE_ID` inside `wrangler.jsonc`.
-(All 10 D1 tables, makeup packages, add-ons, and real bridal lookbook photos auto-seed on the first visit - no manual SQL required.)
+(All 10 D1 tables, makeup packages, add-ons, and verified studio bridal lookbook photos auto-seed on the first visit - no manual SQL required.)
 
 ## 3. Refreshing Existing D1 Media Rows (Only If Upgrading From v1)
-If you already deployed v1 to the same D1 database, run this single query in Cloudflare D1 Console so the updated real bridal photo titles and categories re-seed cleanly (and remove any old sample reviews):
+If you already deployed v1 to the same D1 database, run this single query in Cloudflare D1 Console so the updated verified studio bridal photo titles and categories re-seed cleanly (and remove any old sample reviews):
 ```sql
 DELETE FROM media;
 DELETE FROM reviews;
@@ -55,4 +55,4 @@ Then reload your website once.
 3. Click Deploy.
 
 ## 5. Live Health Verification
-Open `https://<your-url>/api/v1/health` and confirm `{"ok":true,"version":"2.0.0","db":true,"admin":true}`.
+Open `https://<your-url>/api/v1/health` and confirm `{"ok":true,"version":"2.2.0","db":true,"admin":true}`.
