@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Gorgeous Look Makeover (G L Makeover) - Atelier Admin Panel (v2.2)
+   Gorgeous Look Makeover (G L Makeover) - Atelier Admin Panel (v2.3)
    Strict 8-Step Type Scale & 8px Grid Classes (Zero Inline Font/Gap Drift)
    ========================================================================== */
 
-import { mountAdminVanitySphere3D } from './scene3d.js?v=7';
+import { mountAdminVanitySphere3D } from './scene3d.js?v=8';
 
 const SLOT_LABELS = {
   home_hero: 'Home Hero & 3D Vanity',
@@ -145,7 +145,7 @@ function showAdminToast(message) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'gl-admin-toast';
-    el.className = 'admin-toast real-glass';
+    el.className = 'admin-toast liquid-glass has-refract';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
@@ -219,6 +219,112 @@ function attachHoldToConfirm(container, selector, onConfirmed, signal) {
   if (signal) {
     signal.addEventListener('abort', () => cancelHold(false), { once: true });
   }
+}
+
+function bindLiquidSwitch(btn, { initial = false, onChange } = {}, signal) {
+  let checked = Boolean(initial);
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+  let startPx = 0;
+  let lastX = 0;
+  let lastT = 0;
+  let velocity = 0;
+  let lastPointerToggleAt = 0;
+  const maxTravel = 28;
+  const fill = btn.querySelector('.lg-switch-fill');
+
+  function sync(next, emit = false) {
+    checked = Boolean(next);
+    btn.classList.toggle('is-on', checked);
+    btn.setAttribute('aria-checked', String(checked));
+    btn.style.removeProperty('--sw-x');
+    btn.style.removeProperty('--sw-sx');
+    btn.style.removeProperty('--sw-sy');
+    if (fill) fill.style.removeProperty('transform');
+    if (emit && typeof onChange === 'function') onChange(checked);
+  }
+
+  sync(checked, false);
+
+  btn.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    startX = lastX = e.clientX;
+    lastT = performance.now();
+    velocity = 0;
+    startPx = checked ? maxTravel : 0;
+    btn.classList.add('is-pressing');
+    if (btn.setPointerCapture) {
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  }, { signal });
+
+  btn.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 4) {
+      moved = true;
+      btn.classList.add('is-dragging');
+    }
+    if (!moved) return;
+    const now = performance.now();
+    velocity = (e.clientX - lastX) / Math.max(1, now - lastT);
+    lastX = e.clientX;
+    lastT = now;
+    const clamped = Math.max(0, Math.min(maxTravel, startPx + dx));
+    const stretch = Math.min(0.26, Math.abs(velocity) * 0.16 + 0.14);
+    btn.style.setProperty('--sw-x', `${clamped.toFixed(1)}px`);
+    btn.style.setProperty('--sw-sx', (1 + stretch).toFixed(3));
+    btn.style.setProperty('--sw-sy', (1 - stretch * 0.44).toFixed(3));
+    if (fill) fill.style.transform = `scaleX(${(clamped / maxTravel).toFixed(3)})`;
+  }, { signal });
+
+  const finishDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    lastPointerToggleAt = performance.now();
+    btn.classList.remove('is-pressing', 'is-dragging');
+    if (!moved) {
+      sync(!checked, true);
+      return;
+    }
+    const dx = e.clientX - startX;
+    const pos = Math.max(0, Math.min(maxTravel, startPx + dx));
+    const commitOn = Math.abs(velocity) > 0.35 ? velocity > 0 : pos >= maxTravel * 0.5;
+    sync(commitOn, commitOn !== checked);
+  };
+
+  btn.addEventListener('pointerup', finishDrag, { signal });
+  btn.addEventListener('pointercancel', () => {
+    dragging = false;
+    btn.classList.remove('is-pressing', 'is-dragging');
+    sync(checked, false);
+  }, { signal });
+
+  btn.addEventListener('click', () => {
+    if (performance.now() - lastPointerToggleAt < 320) return;
+    sync(!checked, true);
+  }, { signal });
+
+  btn.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      lastPointerToggleAt = performance.now();
+      sync(!checked, true);
+    } else if (e.key === 'ArrowRight' && !checked) {
+      e.preventDefault();
+      lastPointerToggleAt = performance.now();
+      sync(true, true);
+    } else if (e.key === 'ArrowLeft' && checked) {
+      e.preventDefault();
+      lastPointerToggleAt = performance.now();
+      sync(false, true);
+    }
+  }, { signal });
+
+  return { set: (val) => sync(val, false), get: () => checked };
 }
 
 export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
@@ -389,7 +495,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         <div class="container">
           <div class="admin-toolbar">
             <div class="segmented-control" id="admin-tabs" role="tablist" aria-label="Admin sections">
-              <span class="seg-indicator" id="admin-tab-ind" aria-hidden="true"></span>
+              <span class="seg-indicator is-liquid-lens" id="admin-tab-ind" aria-hidden="true"></span>
               ${tabs
                 .map(
                   (t) =>
@@ -425,23 +531,39 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     const shellSignal = resetShellSignal();
     const tabWrap = rootEl.querySelector('#admin-tabs');
     const tabInd = rootEl.querySelector('#admin-tab-ind');
-    const posTabInd = () => {
+    const tabBtns = Array.from(tabWrap.querySelectorAll('.seg-btn'));
+    let admStretchTimer = 0;
+    const reducedM = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const posTabInd = (animateStretch = false) => {
       const act = tabWrap.querySelector('.seg-btn.is-active');
       if (!act) return;
+      if (animateStretch && !reducedM) {
+        tabInd.classList.add('is-stretching');
+        if (admStretchTimer) clearTimeout(admStretchTimer);
+        admStretchTimer = setTimeout(() => {
+          admStretchTimer = 0;
+          tabInd.classList.remove('is-stretching');
+        }, 240);
+      }
       tabInd.style.width = `${act.offsetWidth}px`;
-      tabInd.style.transform = `translateX(${act.offsetLeft}px)`;
+      tabInd.style.transform = `translate3d(${act.offsetLeft}px, 0, 0)`;
     };
-    requestAnimationFrame(posTabInd);
-    window.addEventListener('resize', posTabInd, { passive: true, signal: shellSignal });
+    requestAnimationFrame(() => posTabInd(false));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { if (!shellSignal.aborted) posTabInd(false); });
+    }
+    window.addEventListener('resize', () => posTabInd(false), { passive: true, signal: shellSignal });
+    shellSignal.addEventListener('abort', () => { if (admStretchTimer) clearTimeout(admStretchTimer); }, { once: true });
 
     function switchAdminTab(nextTab) {
       activeTab = nextTab;
-      Array.from(tabWrap.querySelectorAll('.seg-btn')).forEach((b) => {
+      tabBtns.forEach((b) => {
         const on = b.dataset.admTab === nextTab;
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      posTabInd();
+      posTabInd(true);
       renderActiveTab();
     }
     rootEl._switchAdminTab = switchAdminTab;
@@ -450,6 +572,15 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       const btn = e.target.closest('[data-adm-tab]');
       if (!btn) return;
       switchAdminTab(btn.dataset.admTab);
+    }, { signal: shellSignal });
+
+    tabWrap.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const idx = tabBtns.findIndex((b) => b.classList.contains('is-active'));
+      const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabBtns.length) % tabBtns.length;
+      switchAdminTab(tabBtns[nextIdx].dataset.admTab);
+      tabBtns[nextIdx].focus();
     }, { signal: shellSignal });
 
     rootEl.querySelector('#adm-refresh-btn').addEventListener('click', async () => {
@@ -853,7 +984,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
               <strong>Offer Ribbon &amp; Automatic Discount</strong>
               <div class="t-xs t-muted">Turns seasonal bridal savings ON or OFF across Home, Packages, and WhatsApp quotes</div>
             </div>
-            <button type="button" id="offer-toggle" class="toggle-switch ${liveActive ? 'is-on' : ''}" role="switch" aria-checked="${liveActive}" aria-label="Toggle live bridal offer"></button>
+            <button type="button" id="offer-toggle" class="lg-switch ${liveActive ? 'is-on' : ''}" role="switch" aria-checked="${liveActive}" aria-label="Drag or tap to toggle live bridal offer"><span class="lg-switch-fill" aria-hidden="true"></span><span class="lg-switch-thumb" aria-hidden="true"></span></button>
           </div>
           <form id="adm-offer-form">
             <div class="form-block field-row-2 mb-2">
@@ -966,12 +1097,13 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         .join('');
     }
 
-    toggleBtn.addEventListener('click', () => {
-      liveActive = !liveActive;
-      toggleBtn.classList.toggle('is-on', liveActive);
-      toggleBtn.setAttribute('aria-checked', String(liveActive));
-      syncPreview();
-    });
+    bindLiquidSwitch(toggleBtn, {
+      initial: liveActive,
+      onChange(nextVal) {
+        liveActive = nextVal;
+        syncPreview();
+      }
+    }, signal);
     pctInput.addEventListener('input', syncPreview);
     syncPreview();
 

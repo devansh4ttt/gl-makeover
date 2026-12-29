@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad - v2.2
+   Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad - v2.3
    Verified Bridal Portfolio, Zero Fake Reviews, Zero Dead Links,
    Zero Glowing Blobs, Strict 8-Step Type Scale & 8px Spatial Grid.
    ========================================================================== */
 
-import { mountVanityMirror3D } from './scene3d.js?v=7';
+import { mountVanityMirror3D } from './scene3d.js?v=8';
 
 const CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
 
@@ -208,6 +208,32 @@ function syncHeaderHeight() {
     new ResizeObserver(syncHeaderHeight).observe(headerEl);
   }
   window.addEventListener('resize', syncHeaderHeight, { passive: true });
+})();
+
+(function bindLiquidGlassSheen() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let rafId = 0;
+  let pending = null;
+
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target && e.target.closest ? e.target.closest('.liquid-glass') : null;
+    if (!el) return;
+    pending = { el, x: e.clientX, y: e.clientY };
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (!pending) return;
+      const r = pending.el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const px = Math.max(0, Math.min(100, ((pending.x - r.left) / r.width) * 100));
+        const py = Math.max(0, Math.min(100, ((pending.y - r.top) / r.height) * 100));
+        pending.el.style.setProperty('--lg-x', `${px.toFixed(1)}%`);
+        pending.el.style.setProperty('--lg-y', `${py.toFixed(1)}%`);
+      }
+      pending = null;
+    });
+  }, { passive: true });
 })();
 
 function renderHeaderOffer(routePath = currentPath || '/') {
@@ -482,7 +508,7 @@ function renderHomePage() {
               <h3>${escapeHtml(item.title)}</h3>
               <p>${escapeHtml(item.category)} - ${escapeHtml(item.location)}</p>
             </div>
-            <button type="button" class="cf-expand" data-expand-idx="${idx}" aria-label="View ${escapeHtml(item.title)} fullscreen">
+            <button type="button" class="cf-expand liquid-glass" data-expand-idx="${idx}" aria-label="View ${escapeHtml(item.title)} fullscreen">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
             </button>
           </div>
@@ -612,14 +638,21 @@ function renderHomePage() {
             <div class="stage-vignette" aria-hidden="true"></div>
 
             <div class="stage-top-bar">
-              <div class="glass-segment real-glass" role="group" aria-label="Display mode">
-                <button type="button" class="glass-seg-btn is-active" id="mode-3d-btn">3D Vanity</button>
-                <button type="button" class="glass-seg-btn" id="mode-photo-btn">Photo</button>
+              <div class="glass-segment liquid-glass has-refract" id="hero-mode-toggle" role="tablist" aria-label="Display mode - tap or swipe to switch">
+                <span class="hero-mode-lens" id="hero-mode-lens" aria-hidden="true"></span>
+                <button type="button" role="tab" aria-selected="true" class="glass-seg-btn is-active" id="mode-3d-btn">
+                  <svg class="mode-glyph" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="11" rx="6.5" ry="8"/><line x1="7" y1="21" x2="17" y2="21"/></svg>
+                  <span>3D Vanity</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="glass-seg-btn" id="mode-photo-btn">
+                  <svg class="mode-glyph" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3.2"/></svg>
+                  <span>Photo</span>
+                </button>
               </div>
-              <button type="button" class="stage-icon-btn real-glass" id="stage-pause-btn">Pause</button>
+              <button type="button" class="stage-icon-btn liquid-glass" id="stage-pause-btn">Pause</button>
             </div>
 
-            <div class="stage-dock real-glass">
+            <div class="stage-dock liquid-glass has-refract">
               <div class="stage-caption">
                 <strong id="stage-frame-title">${escapeHtml(heroFrames[0].title)}</strong>
                 <span id="stage-frame-meta">${escapeHtml(heroFrames[0].location)}</span>
@@ -839,6 +872,8 @@ function hydrateHomePage(rootEl) {
   const fallbackImg = rootEl.querySelector('#hero-fallback-img');
   const titleEl = rootEl.querySelector('#stage-frame-title');
   const metaEl = rootEl.querySelector('#stage-frame-meta');
+  const modeWrap = rootEl.querySelector('#hero-mode-toggle');
+  const modeLens = rootEl.querySelector('#hero-mode-lens');
   const btn3d = rootEl.querySelector('#mode-3d-btn');
   const btnPhoto = rootEl.querySelector('#mode-photo-btn');
   const btnPause = rootEl.querySelector('#stage-pause-btn');
@@ -848,6 +883,23 @@ function hydrateHomePage(rootEl) {
   let is3dMode = true;
   let isPaused = false;
   let unmounted = false;
+  let lensStretchTimer = 0;
+
+  function syncHeroLens(animateStretch = false) {
+    if (!modeLens || !modeWrap) return;
+    const active = is3dMode ? btn3d : btnPhoto;
+    if (!active) return;
+    if (animateStretch && !prefersReducedMotion()) {
+      modeLens.classList.add('is-stretching');
+      if (lensStretchTimer) clearTimeout(lensStretchTimer);
+      lensStretchTimer = setTimeout(() => {
+        lensStretchTimer = 0;
+        modeLens.classList.remove('is-stretching');
+      }, 240);
+    }
+    modeLens.style.width = `${active.offsetWidth}px`;
+    modeLens.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
+  }
 
   const init3D = async () => {
     const ctrl = await mountVanityMirror3D(stageHost, heroFrames[0].src, {
@@ -864,41 +916,80 @@ function hydrateHomePage(rootEl) {
       is3dMode = false;
       stageCard.classList.remove('is-3d-live');
       btn3d.classList.remove('is-active');
+      btn3d.setAttribute('aria-selected', 'false');
       btnPhoto.classList.add('is-active');
+      btnPhoto.setAttribute('aria-selected', 'true');
       btn3d.disabled = true;
       btnPause.style.display = 'none';
+      syncHeroLens(false);
     }
   };
 
   const tId = setTimeout(init3D, 120);
+  requestAnimationFrame(() => syncHeroLens(false));
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { if (!unmounted) syncHeroLens(false); });
+  }
   cleanups.push(() => {
     unmounted = true;
     clearTimeout(tId);
+    if (lensStretchTimer) clearTimeout(lensStretchTimer);
     if (stageCtrl) stageCtrl.dispose();
   });
 
   const onMode3d = () => {
     if (!stageCtrl || !stageCtrl.supported) return;
+    const changed = !is3dMode;
     is3dMode = true;
     stageCard.classList.add('is-3d-live');
     stageHost.style.opacity = '1';
     stageHost.style.pointerEvents = 'auto';
     stageCtrl.setPaused(isPaused);
     btn3d.classList.add('is-active');
+    btn3d.setAttribute('aria-selected', 'true');
     btnPhoto.classList.remove('is-active');
+    btnPhoto.setAttribute('aria-selected', 'false');
     btnPause.style.display = '';
+    syncHeroLens(changed);
   };
 
   const onModePhoto = () => {
+    const changed = is3dMode;
     is3dMode = false;
     stageCard.classList.remove('is-3d-live');
     stageHost.style.opacity = '0';
     stageHost.style.pointerEvents = 'none';
     if (stageCtrl) stageCtrl.setPaused(true);
     btnPhoto.classList.add('is-active');
+    btnPhoto.setAttribute('aria-selected', 'true');
     btn3d.classList.remove('is-active');
+    btn3d.setAttribute('aria-selected', 'false');
     btnPause.style.display = 'none';
+    syncHeroLens(changed);
   };
+
+  // Horizontal swipe gesture directly on the Liquid Glass mode pill
+  let modeDragStartX = 0;
+  let modeDragging = false;
+  const onModeDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    modeDragging = true;
+    modeDragStartX = e.clientX;
+  };
+  const onModeUp = (e) => {
+    if (!modeDragging) return;
+    modeDragging = false;
+    const dx = e.clientX - modeDragStartX;
+    if (Math.abs(dx) > 22) {
+      if (dx > 0) onModePhoto();
+      else onMode3d();
+    }
+  };
+  const onModeKey = (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); onModePhoto(); btnPhoto.focus(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); onMode3d(); btn3d.focus(); }
+  };
+  const onModeResize = () => syncHeroLens(false);
 
   const onPauseToggle = () => {
     isPaused = !isPaused;
@@ -908,10 +999,18 @@ function hydrateHomePage(rootEl) {
 
   btn3d.addEventListener('click', onMode3d);
   btnPhoto.addEventListener('click', onModePhoto);
+  modeWrap.addEventListener('pointerdown', onModeDown);
+  window.addEventListener('pointerup', onModeUp, { passive: true });
+  modeWrap.addEventListener('keydown', onModeKey);
+  window.addEventListener('resize', onModeResize, { passive: true });
   btnPause.addEventListener('click', onPauseToggle);
   cleanups.push(() => {
     btn3d.removeEventListener('click', onMode3d);
     btnPhoto.removeEventListener('click', onModePhoto);
+    modeWrap.removeEventListener('pointerdown', onModeDown);
+    window.removeEventListener('pointerup', onModeUp);
+    modeWrap.removeEventListener('keydown', onModeKey);
+    window.removeEventListener('resize', onModeResize);
     btnPause.removeEventListener('click', onPauseToggle);
   });
 
@@ -1164,7 +1263,7 @@ function renderGalleryPage(query) {
       <div class="container">
         <div class="filter-rail-wrap">
           <div class="segmented-control" id="gallery-filter" role="tablist" aria-label="Filter lookbook by finish or ceremony">
-            <span class="seg-indicator" id="seg-indicator" aria-hidden="true"></span>
+            <span class="seg-indicator is-liquid-lens" id="seg-indicator" aria-hidden="true"></span>
             ${categories
               .map(
                 (cat) => `<button type="button" role="tab" aria-selected="${cat === startCat}" class="seg-btn ${cat === startCat ? 'is-active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
@@ -1184,8 +1283,8 @@ function renderGalleryPage(query) {
               <div id="spotlight-meta" class="t-sm t-taupe">${escapeHtml(gallery[0].category)} - ${escapeHtml(gallery[0].location)}</div>
             </div>
             <div class="flex-row">
-              <button type="button" class="stage-icon-btn real-glass" id="spot-prev">Prev</button>
-              <button type="button" class="stage-icon-btn real-glass" id="spot-next">Next</button>
+              <button type="button" class="stage-icon-btn liquid-glass" id="spot-prev">Prev</button>
+              <button type="button" class="stage-icon-btn liquid-glass" id="spot-next">Next</button>
               <button type="button" class="btn btn-rosegold btn-sm" id="spot-expand">Fullscreen</button>
             </div>
           </div>
@@ -1229,11 +1328,20 @@ function hydrateGalleryPage(rootEl, query) {
   let spotIdx = 0;
   let touchStartX = 0;
 
-  function positionIndicator() {
+  let segStretchTimer = 0;
+  function positionIndicator(animateStretch = false) {
     const active = filterWrap.querySelector('.seg-btn.is-active');
     if (!active) return;
+    if (animateStretch && !prefersReducedMotion()) {
+      indicator.classList.add('is-stretching');
+      if (segStretchTimer) clearTimeout(segStretchTimer);
+      segStretchTimer = setTimeout(() => {
+        segStretchTimer = 0;
+        indicator.classList.remove('is-stretching');
+      }, 240);
+    }
     indicator.style.width = `${active.offsetWidth}px`;
-    indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+    indicator.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
   }
 
   function renderSpotlight(dir = '') {
@@ -1294,8 +1402,38 @@ function hydrateGalleryPage(rootEl, query) {
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', String(on));
     });
-    positionIndicator();
+    positionIndicator(true);
     renderFiltered();
+  };
+
+  // Horizontal swipe-to-scrub & Arrow-key navigation on Lookbook Liquid-Lens rail
+  let railDrag = false;
+  let railStartX = 0;
+  const onRailDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (filterWrap.scrollWidth > filterWrap.clientWidth + 4) return;
+    railDrag = true;
+    railStartX = e.clientX;
+  };
+  const onRailUp = (e) => {
+    if (!railDrag) return;
+    railDrag = false;
+    const dx = e.clientX - railStartX;
+    if (Math.abs(dx) > 36) {
+      const idx = segBtns.findIndex((b) => b.classList.contains('is-active'));
+      if (idx >= 0) {
+        const nextIdx = Math.max(0, Math.min(segBtns.length - 1, idx + (dx < 0 ? 1 : -1)));
+        if (nextIdx !== idx) segBtns[nextIdx].click();
+      }
+    }
+  };
+  const onRailKey = (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const idx = segBtns.findIndex((b) => b.classList.contains('is-active'));
+    const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + segBtns.length) % segBtns.length;
+    segBtns[nextIdx].click();
+    segBtns[nextIdx].focus();
   };
 
   const onThumbClick = (e) => {
@@ -1330,6 +1468,9 @@ function hydrateGalleryPage(rootEl, query) {
   };
 
   filterWrap.addEventListener('click', onFilterClick);
+  filterWrap.addEventListener('pointerdown', onRailDown);
+  window.addEventListener('pointerup', onRailUp, { passive: true });
+  filterWrap.addEventListener('keydown', onRailKey);
   thumbStrip.addEventListener('click', onThumbClick);
   gridEl.addEventListener('click', onGridClick);
   spotPrev.addEventListener('click', onPrev);
@@ -1345,7 +1486,11 @@ function hydrateGalleryPage(rootEl, query) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionIndicator);
 
   return () => {
+    if (segStretchTimer) clearTimeout(segStretchTimer);
     filterWrap.removeEventListener('click', onFilterClick);
+    filterWrap.removeEventListener('pointerdown', onRailDown);
+    window.removeEventListener('pointerup', onRailUp);
+    filterWrap.removeEventListener('keydown', onRailKey);
     thumbStrip.removeEventListener('click', onThumbClick);
     gridEl.removeEventListener('click', onGridClick);
     spotPrev.removeEventListener('click', onPrev);
@@ -2509,7 +2654,7 @@ async function mountRoute(path, query) {
     viewRoot.innerHTML = `<section class="admin-login-wrap"><p class="t-taupe">Loading Makeover Command Center...</p></section>`;
     finalizeEnter();
     try {
-      const mod = await import('./admin.js?v=7');
+      const mod = await import('./admin.js?v=8');
       if (seq !== renderSeq) return;
       const admCleanup = await mod.mountAdminApp(viewRoot, {
         onDataChanged: () => { syncFromServer(); }

@@ -152,16 +152,21 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
   innerBezel.position.z = 0.05;
   mirrorGroup.add(innerBezel);
 
-  // Physical optical crystal bevel catching directional studio key light
+  // Physical Liquid Glass crystal bevel (optical transmission + subtle iridescence)
   const crystalRimMat = track(new THREE.MeshPhysicalMaterial({
     color: 0xfaf8f4,
-    roughness: 0.06,
-    metalness: 0.02,
+    transmission: 0.92,
+    thickness: 0.6,
+    ior: 1.52,
+    roughness: 0.04,
+    metalness: 0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.03,
+    iridescence: 0.28,
+    iridescenceIOR: 1.3,
+    reflectivity: 0.92,
     transparent: true,
-    opacity: 0.36,
-    ior: 1.5
+    opacity: 0.62
   }));
   const crystalRim = new THREE.Mesh(
     track(new THREE.TorusGeometry(1.86, 0.022, 14, 68)),
