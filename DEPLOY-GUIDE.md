@@ -1,9 +1,9 @@
-# Gorgeous Look Makeover (G L Makeover) - Production Deployment Guide (v2.2 Final)
+# Gorgeous Look Makeover (G L Makeover) - Production Deployment Guide (v2.3 Liquid Glass)
 
 Everything runs on ₹0/month using Cloudflare Workers (Static Assets) + Cloudflare D1 SQLite. No external database, no S3 bucket, and zero exposed API keys.
 
 ## 1. Exact GitHub Repository Layout
-Unzip `gl-makeover-final.zip` and place all 20 inner files directly at the root of a new Private GitHub repository (e.g., `gl-makeover`):
+Unzip `gl-makeover-liquid-final.zip` and place all 20 inner files directly at the root of a new Private GitHub repository (e.g., `gl-makeover`):
 
 ```text
 gl-makeover/
@@ -55,4 +55,4 @@ Then reload your website once.
 3. Click Deploy.
 
 ## 5. Live Health Verification
-Open `https://<your-url>/api/v1/health` and confirm `{"ok":true,"version":"2.2.0","db":true,"admin":true}`.
+Open `https://<your-url>/api/v1/health` and confirm `{"ok":true,"version":"2.3.0","db":true,"admin":true}`.
