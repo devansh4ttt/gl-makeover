@@ -1,12 +1,12 @@
 /* ==========================================================================
    Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad
-   Hardened Cloudflare Worker + D1 Backend (v2.0)
-   Real bridal portfolio metadata, zero fake reviews, zero dead links,
+   Hardened Cloudflare Worker + D1 Backend (v2.2)
+   Verified studio bridal portfolio metadata, zero fake reviews, zero dead links,
    same-origin /api/v1/* API, HMAC-SHA256 HttpOnly sessions, timingSafeEqual,
    server-side pricing, Bridal Slot Calendar, and edge-cached /m/:id media.
    ========================================================================== */
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.2.0';
 const COOKIE_NAME = '__Host-gl_adm';
 const DEV_COOKIE_NAME = 'gl_adm';
 const SESSION_TTL_SEC = 60 * 60 * 12;
@@ -44,15 +44,15 @@ const DEFAULT_STUDIO = {
   phone: '+91 63078 55239',
   hours: 'Daily, 10:00 AM to 8:30 PM',
   siderPrice: 2500,
-  instagram: '',
+  instagram: 'https://www.instagram.com/gl_makeover_/',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=G+L+makeover+Manhari+Farrukhabad'
 };
 
 const DEFAULT_OFFER = {
   active: true,
   title: 'Bridal Season Offer',
-  percent: 12,
-  note: 'Flat 12% off on HD and Airbrush Bridal Makeup slots booked 30+ days ahead',
+  percent: 15,
+  note: 'Flat 15% off on HD and Airbrush Bridal Makeup slots booked 30+ days ahead',
   validTill: '31 Dec 2026'
 };
 
@@ -171,7 +171,7 @@ const SEED_MEDIA = [
   { id: 'gal-10', slot: 'gallery', category: 'Hairstyling & Draping', title: 'Mauve Plum Pearl Bridal Setting', location: 'Layered Pearl Choker, Bridal Chooda & Veil Pin-Work', src: '/assets/photos/10-vanity-atelier-kit.webp', wide: 1, sort_order: 10 }
 ];
 
-/* Real reviews only: starts empty until studio owner publishes verified client reviews in Admin */
+/* Verified client reviews only: starts empty until published in Admin */
 const SEED_REVIEWS = [];
 
 const SCHEMA_STATEMENTS = [
@@ -277,6 +277,7 @@ function buildSecurityHeaders(extra = {}) {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'Content-Security-Policy':
       "default-src 'self'; " +
@@ -306,6 +307,20 @@ function jsonRes(body, status = 200, extraHeaders = {}) {
 function T(v, max = 160) {
   if (typeof v !== 'string') return '';
   return v.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function clampInt(v, min, max, fallback = min) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function isValidCalendarDate(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [yy, mm, dd] = iso.split('-').map(Number);
+  if (yy < 2024 || yy > 2035) return false;
+  const d = new Date(Date.UTC(yy, mm - 1, dd));
+  return d.getUTCFullYear() === yy && d.getUTCMonth() === mm - 1 && d.getUTCDate() === dd;
 }
 
 function slugifyId(text, prefix = 'item') {
@@ -651,7 +666,7 @@ function computeTrendingPlanId(plans) {
 }
 
 function computeDiscountedPrice(basePrice, offer) {
-  const pct = offer && offer.active ? Math.max(0, Math.min(75, Number(offer.percent || 0))) : 0;
+  const pct = offer && offer.active ? clampInt(offer.percent, 0, 75, 0) : 0;
   if (pct <= 0) return { finalPrice: basePrice, savings: 0, offerLabel: '' };
   const finalPrice = Math.round((basePrice * (100 - pct)) / 100);
   return {
@@ -760,13 +775,11 @@ export default {
         await ensureSchema(env);
         ctx.waitUntil(maybePrune(env));
       } catch (err) {
-        return jsonRes({
-          error: 'Database unavailable.',
-          detail: String((err && err.message) || err),
-          dbBound: Boolean(env && env.DB),
-          bindings: Object.keys(env || {}).filter((k) => env[k] && typeof env[k] === 'object')
-        }, 503);
+        console.error('[gl-makeover] schema init failed:', err);
+        return jsonRes({ error: 'Database temporarily unavailable. Please try again.' }, 503);
       }
+
+      try {
 
 
       if (method === 'GET' && path === '/api/v1/health') {
@@ -839,13 +852,13 @@ export default {
         const readyTime = T(b.readyTime || '', 12);
         const venue = T(b.venue || '', 120);
         const notes = T(b.notes || '', 400);
-        const siderCount = Math.max(0, Math.min(12, Math.round(Number(b.siderCount || 0))));
+        const siderCount = clampInt(b.siderCount, 0, 12, 0);
         const rawAddonIds = Array.isArray(b.addonIds) ? b.addonIds.map((x) => T(String(x), 64)).slice(0, 10) : [];
 
         if (customerName.length < 2) return jsonRes({ error: 'Please enter the bride or customer name.' }, 400);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return jsonRes({ error: 'Please choose a valid event date.' }, 400);
+        if (!isValidCalendarDate(eventDate)) return jsonRes({ error: 'Please choose a valid calendar date.' }, 400);
         if (!ALLOWED_SHIFTS.has(eventShift)) return jsonRes({ error: 'Please select a valid slot shift.' }, 400);
-        if (!/^\d{2}:\d{2}$/.test(readyTime)) return jsonRes({ error: 'Please select a valid ready-by time.' }, 400);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(readyTime)) return jsonRes({ error: 'Please select a valid ready-by time (HH:MM).' }, 400);
 
         const safeEventType = ALLOWED_EVENT_TYPES.has(eventType) ? eventType : 'Wedding Bridal';
         const safeMode = ALLOWED_SERVICE_MODES.has(serviceMode) ? serviceMode : 'At Manhari Studio';
@@ -870,7 +883,7 @@ export default {
           }
         }
 
-        const siderRate = Math.max(500, Number(studio.siderPrice || 2500));
+        const siderRate = clampInt(studio.siderPrice, 500, 25000, 2500);
         const siderTotal = siderCount * siderRate;
         const { finalPrice: pkgFinal, offerLabel } = computeDiscountedPrice(Number(planRow.price), offer);
         const grandTotal = pkgFinal + addonsTotal + siderTotal;
@@ -1014,7 +1027,7 @@ export default {
           const price = Math.round(Number(p.price));
           const duration = T(p.duration, 80);
           const finishScope = T(p.finish_scope || 'HD Finish', 120);
-          const sortOrder = Math.max(1, Math.min(99, Math.round(Number(p.sort_order || 5))));
+          const sortOrder = clampInt(p.sort_order, 1, 99, 5);
           const deliverables = (Array.isArray(p.deliverables) ? p.deliverables : [])
             .map((d) => T(String(d), 180))
             .filter(Boolean)
@@ -1072,7 +1085,7 @@ export default {
           const name = T(a.name, 90);
           const price = Math.round(Number(a.price));
           const note = T(a.note || '', 180);
-          const sortOrder = Math.max(1, Math.min(99, Math.round(Number(a.sort_order || 5))));
+          const sortOrder = clampInt(a.sort_order, 1, 99, 5);
 
           if (name.length < 3) return jsonRes({ error: 'Add-on name is required.' }, 400);
           if (!Number.isFinite(price) || price < 100 || price > 250000) {
@@ -1110,7 +1123,7 @@ export default {
           const parsed = await readJsonBody(request, MAX_JSON_BYTES);
           if (parsed.error) return parsed.error;
           const o = parsed.data;
-          const percent = Math.max(0, Math.min(75, Math.round(Number(o.percent || 0))));
+          const percent = clampInt(o.percent, 0, 75, 0);
           const nextOffer = {
             active: Boolean(o.active) && percent > 0,
             title: T(o.title || 'Bridal Season Offer', 70) || 'Bridal Season Offer',
@@ -1131,8 +1144,8 @@ export default {
           const status = T(parsed.data.status || 'booked', 16);
           const note = T(parsed.data.note || '', 140);
 
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
-            return jsonRes({ error: 'Enter a valid date (YYYY-MM-DD).' }, 400);
+          if (!isValidCalendarDate(eventDate)) {
+            return jsonRes({ error: 'Enter a valid calendar date (YYYY-MM-DD).' }, 400);
           }
           if (!ALLOWED_DATE_STATUS.has(status)) {
             return jsonRes({ error: 'Status must be booked or limited.' }, 400);
@@ -1147,7 +1160,7 @@ export default {
 
         if (method === 'DELETE' && path.startsWith('/api/v1/makeover-cms/dates/')) {
           const eventDate = T(path.slice('/api/v1/makeover-cms/dates/'.length), 16);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return jsonRes({ error: 'Invalid date.' }, 400);
+          if (!isValidCalendarDate(eventDate)) return jsonRes({ error: 'Invalid calendar date.' }, 400);
           await env.DB.prepare('DELETE FROM booked_dates WHERE event_date=?').bind(eventDate).run();
           return jsonRes({ ok: true });
         }
@@ -1162,7 +1175,7 @@ export default {
           const title = T(m.title || '', 90);
           const location = T(m.location || '', 90);
           const wide = m.wide ? 1 : 0;
-          const sortOrder = Math.max(1, Math.min(99, Math.round(Number(m.sort_order || 10))));
+          const sortOrder = clampInt(m.sort_order, 1, 99, 10);
           const existingId = T(m.id || '', 64);
 
           if (!ALLOWED_SLOTS.has(slot)) return jsonRes({ error: 'Invalid page slot.' }, 400);
@@ -1304,7 +1317,7 @@ export default {
           const cleanWa = rawWa.length === 10 ? '91' + rawWa : rawWa.length >= 11 ? rawWa : current.whatsapp;
           const ig = T(s.instagram || '', 200);
           const maps = T(s.mapsUrl || current.mapsUrl, 240);
-          const siderPrice = Math.max(500, Math.min(25000, Math.round(Number(s.siderPrice || current.siderPrice || 2500))));
+          const siderPrice = clampInt(s.siderPrice ?? current.siderPrice, 500, 25000, 2500);
 
           const nextStudio = {
             name: T(s.name || current.name, 70) || current.name,
@@ -1327,6 +1340,10 @@ export default {
       }
 
       return jsonRes({ error: 'Endpoint not found.' }, 404);
+      } catch (err) {
+        console.error('[gl-makeover] api error:', path, err);
+        return jsonRes({ error: 'Unable to process request right now. Please try again.' }, 500);
+      }
     }
 
     if (!env.ASSETS) {
@@ -1355,7 +1372,7 @@ export default {
     }
     if (isHtml) {
       headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-    } else if (path.startsWith('/assets/photos/')) {
+    } else if (path.startsWith('/assets/')) {
       headers.set('Cache-Control', 'public, max-age=604800');
     }
 
