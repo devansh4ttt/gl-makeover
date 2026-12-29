@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Gorgeous Look Makeover (G L Makeover) — Unified Single-Loop WebGL 3D
+   Gorgeous Look Makeover (G L Makeover) - Unified Single-Loop WebGL 3D
    Exports:
-     1. mountVanityMirror3D      (Home Hero — 3D Illuminated Vanity Mirror)
-     2. mountAdminVanitySphere3D (Admin Hub — 3D Rose-Gold Activity Sphere)
+     1. mountVanityMirror3D      (Home Hero - 3D Illuminated Vanity Mirror)
+     2. mountAdminVanitySphere3D (Admin Hub - 3D Rose-Gold Activity Sphere)
    Single active WebGL loop coordinator, pixel-ratio cap, context-loss
    recovery, off-screen IntersectionObserver pause, and zero-leak disposal.
    ========================================================================== */
@@ -51,7 +51,7 @@ function loadThree() {
 }
 
 /* ==========================================================================
-   1. HOME HERO — 3D Illuminated Vanity Mirror & Champagne Rose-Gold Ring
+   1. HOME HERO - 3D Illuminated Vanity Mirror & Champagne Rose-Gold Ring
    ========================================================================== */
 export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {}) {
   const tier = detectTier();
@@ -76,11 +76,16 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
   let width = Math.max(hostEl.clientWidth, 300);
   let height = Math.max(hostEl.clientHeight, 240);
 
-  const renderer = new THREE.WebGLRenderer({
-    antialias: tier !== 'lite',
-    alpha: true,
-    powerPreference: 'high-performance'
-  });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: tier !== 'lite',
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+  } catch (_) {
+    return { supported: false, setPhoto() {}, setPaused() {}, resetCamera() {}, dispose() {} };
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 'high' ? 2 : 1.5));
   renderer.setSize(width, height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -147,6 +152,25 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
   innerBezel.position.z = 0.05;
   mirrorGroup.add(innerBezel);
 
+  // Physical optical crystal bevel catching directional studio key light
+  const crystalRimMat = track(new THREE.MeshPhysicalMaterial({
+    color: 0xfaf8f4,
+    roughness: 0.06,
+    metalness: 0.02,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    transparent: true,
+    opacity: 0.36,
+    ior: 1.5
+  }));
+  const crystalRim = new THREE.Mesh(
+    track(new THREE.TorusGeometry(1.86, 0.022, 14, 68)),
+    crystalRimMat
+  );
+  crystalRim.scale.set(1.18, 0.94, 1);
+  crystalRim.position.z = 0.095;
+  mirrorGroup.add(crystalRim);
+
   // 2. Twelve Illuminated Warm Vanity Bulbs around Oval Perimeter (InstancedMesh = 1 draw call)
   const bulbCount = 12;
   const bulbs = new THREE.InstancedMesh(
@@ -174,7 +198,7 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
   pedestalBase.position.set(0, -2.02, -0.05);
   rig.add(pedestalBase);
 
-  // 4. Floating Bridal Look Showcase Plate (displays real Phase 1 bridal look)
+  // 4. Floating Bridal Look Showcase Plate (displays studio bridal portrait)
   const plateW = 2.66;
   const plateH = 1.72;
   const frameGroup = new THREE.Group();
@@ -230,7 +254,25 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
     if (!url) return;
     texLoader.load(url, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.center.set(0.5, 0.5);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      const img = tex.image;
+      if (img && img.width && img.height) {
+        const planeAspect = plateW / plateH;
+        const imgAspect = img.width / img.height;
+        if (imgAspect > planeAspect) {
+          const rx = planeAspect / imgAspect;
+          const focusX = url.includes('01-hero-bridal-velvet') ? 0.62 : 0.5;
+          tex.repeat.set(rx, 1);
+          tex.offset.set(Math.max(0, Math.min(1 - rx, focusX - rx * 0.5)), 0);
+        } else if (imgAspect < planeAspect) {
+          const ry = imgAspect / planeAspect;
+          // Anchor near top (14% down from crown) so bridal maang tikka and eyes stay framed
+          const topBias = 0.14;
+          tex.repeat.set(1, ry);
+          tex.offset.set(0, Math.max(0, Math.min(1 - ry, (1 - ry) * (1 - topBias))));
+        }
+      }
       tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       if (currentTex) currentTex.dispose();
       currentTex = tex;
@@ -379,7 +421,7 @@ export async function mountVanityMirror3D(hostEl, initialPhotoUrl, callbacks = {
 }
 
 /* ==========================================================================
-   2. ADMIN COMMAND CENTER — 3D Rose-Gold & Mulberry Geodesic Vanity Sphere
+   2. ADMIN COMMAND CENTER - 3D Rose-Gold & Mulberry Geodesic Vanity Sphere
    ========================================================================== */
 export async function mountAdminVanitySphere3D(hostEl, activityScore = 1) {
   const tier = detectTier();
@@ -404,11 +446,16 @@ export async function mountAdminVanitySphere3D(hostEl, activityScore = 1) {
   let width = Math.max(hostEl.clientWidth, 180);
   let height = Math.max(hostEl.clientHeight, 180);
 
-  const renderer = new THREE.WebGLRenderer({
-    antialias: tier !== 'lite',
-    alpha: true,
-    powerPreference: 'high-performance'
-  });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: tier !== 'lite',
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+  } catch (_) {
+    return { supported: false, setActivity() {}, dispose() {} };
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 'high' ? 2 : 1.5));
   renderer.setSize(width, height);
   renderer.outputColorSpace = THREE.SRGBColorSpace;

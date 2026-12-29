@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Gorgeous Look Makeover (G L Makeover) — Atelier Admin Panel (v2.0)
+   Gorgeous Look Makeover (G L Makeover) - Atelier Admin Panel (v2.2)
    Strict 8-Step Type Scale & 8px Grid Classes (Zero Inline Font/Gap Drift)
    ========================================================================== */
 
-import { mountAdminVanitySphere3D } from './scene3d.js?v=2';
+import { mountAdminVanitySphere3D } from './scene3d.js?v=7';
 
 const SLOT_LABELS = {
   home_hero: 'Home Hero & 3D Vanity',
@@ -54,12 +54,26 @@ function todayISO() {
 }
 
 async function apiFetch(url, options = {}) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : 0;
   const opts = {
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    signal: controller ? controller.signal : undefined,
     ...options
   };
-  const res = await fetch(url, opts);
+  let res;
+  try {
+    res = await fetch(url, opts);
+  } catch (err) {
+    throw new Error(
+      err && err.name === 'AbortError'
+        ? 'Request timed out. Check connection and try again.'
+        : 'Network error. Please try again.'
+    );
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
   let data = {};
   try {
     data = await res.json();
@@ -131,8 +145,9 @@ function showAdminToast(message) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'gl-admin-toast';
-    el.className = 'admin-toast';
+    el.className = 'admin-toast real-glass';
     el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
   }
   el.textContent = message;
@@ -141,6 +156,69 @@ function showAdminToast(message) {
   el._t = setTimeout(() => {
     el.hidden = true;
   }, 3400);
+}
+
+function attachHoldToConfirm(container, selector, onConfirmed, signal) {
+  const HOLD_MS = 820;
+  let activeBtn = null;
+  let timerId = 0;
+  let startedAt = 0;
+
+  function cancelHold(showHint = false) {
+    const elapsed = startedAt ? performance.now() - startedAt : 0;
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = 0;
+    }
+    if (activeBtn) {
+      activeBtn.classList.remove('is-holding');
+      if (showHint && elapsed > 30 && elapsed < HOLD_MS) {
+        showAdminToast('Hold button for 1 second to confirm removal.');
+      }
+      activeBtn = null;
+    }
+    startedAt = 0;
+  }
+
+  function startHold(btn) {
+    if (btn.disabled) return;
+    cancelHold(false);
+    activeBtn = btn;
+    startedAt = performance.now();
+    btn.classList.add('is-holding');
+    timerId = setTimeout(async () => {
+      const target = activeBtn;
+      activeBtn = null;
+      timerId = 0;
+      startedAt = 0;
+      if (!target) return;
+      target.classList.remove('is-holding');
+      target.disabled = true;
+      await onConfirmed(target);
+    }, HOLD_MS);
+  }
+
+  container.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const btn = e.target.closest(selector);
+    if (!btn) return;
+    startHold(btn);
+  }, { signal });
+  container.addEventListener('pointerup', () => cancelHold(true), { signal });
+  container.addEventListener('pointerleave', () => cancelHold(false), { signal });
+  container.addEventListener('pointercancel', () => cancelHold(false), { signal });
+  container.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+    const btn = e.target.closest(selector);
+    if (!btn) return;
+    e.preventDefault();
+    startHold(btn);
+  }, { signal });
+  container.addEventListener('keyup', () => cancelHold(true), { signal });
+  container.addEventListener('blur', () => cancelHold(false), { capture: true, signal });
+  if (signal) {
+    signal.addEventListener('abort', () => cancelHold(false), { once: true });
+  }
 }
 
 export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
@@ -153,6 +231,22 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
   let editingMediaId = null;
   let pendingImageData = '';
   let mediaSlotFilter = 'all';
+  let leadStatusFilter = 'all';
+  let prefillDateDraft = null;
+  let tabAbort = null;
+  let shellAbort = null;
+
+  function resetTabSignal() {
+    if (tabAbort) tabAbort.abort();
+    tabAbort = new AbortController();
+    return tabAbort.signal;
+  }
+
+  function resetShellSignal() {
+    if (shellAbort) shellAbort.abort();
+    shellAbort = new AbortController();
+    return shellAbort.signal;
+  }
 
   function disposeSphere() {
     if (sphereCtrl) {
@@ -160,15 +254,22 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       sphereCtrl = null;
     }
   }
-  cleanups.push(disposeSphere);
+  cleanups.push(() => {
+    if (tabAbort) tabAbort.abort();
+    if (shellAbort) shellAbort.abort();
+    delete rootEl._switchAdminTab;
+    disposeSphere();
+  });
 
   function renderLoginView(errMsg = '', adminConfigured = true) {
+    if (tabAbort) tabAbort.abort();
+    if (shellAbort) shellAbort.abort();
+    delete rootEl._switchAdminTab;
     disposeSphere();
     rootEl.innerHTML = `
       <section class="admin-login-wrap">
         <div class="admin-login-card">
           <span class="live-status-pill">
-            <span class="live-pulse-dot" aria-hidden="true"></span>
             <span>Gorgeous Look Atelier Control</span>
           </span>
           <h1>Atelier Admin Sign In</h1>
@@ -186,8 +287,8 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             <div id="adm-login-err" class="field-error err-light mb-2">${esc(errMsg)}</div>
             <button type="submit" class="btn btn-rosegold full-w" id="adm-login-btn">Sign In to Admin Panel</button>
           </form>
-          <div class="mt-2" style="text-align:center;">
-            <a href="#/" class="t-sm t-taupe" style="text-decoration:underline;">Return to Public Website</a>
+          <div class="mt-2 text-center">
+            <a href="#/" class="t-sm t-taupe link-underline">Return to Public Website</a>
           </div>
         </div>
       </section>
@@ -258,8 +359,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         <div class="container admin-hero-grid">
           <div>
             <div class="live-status-pill">
-              <span class="live-pulse-dot" aria-hidden="true"></span>
-              <span>Gorgeous Look Atelier Connected - Secure Session</span>
+                <span>Gorgeous Look Atelier Connected - Secure Session</span>
             </div>
             <h1 class="display-lg">Makeover Command Center</h1>
             <p class="t-taupe mt-1 mb-3">
@@ -322,6 +422,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       }
     });
 
+    const shellSignal = resetShellSignal();
     const tabWrap = rootEl.querySelector('#admin-tabs');
     const tabInd = rootEl.querySelector('#admin-tab-ind');
     const posTabInd = () => {
@@ -331,19 +432,25 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       tabInd.style.transform = `translateX(${act.offsetLeft}px)`;
     };
     requestAnimationFrame(posTabInd);
+    window.addEventListener('resize', posTabInd, { passive: true, signal: shellSignal });
 
-    tabWrap.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-adm-tab]');
-      if (!btn) return;
-      activeTab = btn.dataset.admTab;
+    function switchAdminTab(nextTab) {
+      activeTab = nextTab;
       Array.from(tabWrap.querySelectorAll('.seg-btn')).forEach((b) => {
-        const on = b === btn;
+        const on = b.dataset.admTab === nextTab;
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-selected', String(on));
       });
       posTabInd();
       renderActiveTab();
-    });
+    }
+    rootEl._switchAdminTab = switchAdminTab;
+
+    tabWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-adm-tab]');
+      if (!btn) return;
+      switchAdminTab(btn.dataset.admTab);
+    }, { signal: shellSignal });
 
     rootEl.querySelector('#adm-refresh-btn').addEventListener('click', async () => {
       showAdminToast('Refreshing live studio data...');
@@ -364,18 +471,27 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
   function renderActiveTab() {
     const body = rootEl.querySelector('#admin-tab-body');
     if (!body) return;
-    if (activeTab === 'analytics') renderAnalyticsTab(body);
-    else if (activeTab === 'plans') renderPlansTab(body);
-    else if (activeTab === 'offer') renderOfferAddonsTab(body);
-    else if (activeTab === 'dates') renderDatesTab(body);
-    else if (activeTab === 'media') renderMediaTab(body);
-    else if (activeTab === 'reviews') renderReviewsSettingsTab(body);
+    const signal = resetTabSignal();
+    if (activeTab === 'analytics') renderAnalyticsTab(body, signal);
+    else if (activeTab === 'plans') renderPlansTab(body, signal);
+    else if (activeTab === 'offer') renderOfferAddonsTab(body, signal);
+    else if (activeTab === 'dates') renderDatesTab(body, signal);
+    else if (activeTab === 'media') renderMediaTab(body, signal);
+    else if (activeTab === 'reviews') renderReviewsSettingsTab(body, signal);
   }
 
-  function renderAnalyticsTab(container) {
+  function renderAnalyticsTab(container, signal) {
     const { analytics, plans, offer, recentBookings } = state;
     const trendingPlan = plans.find((p) => p.id === analytics.trendingPlanId) || plans[0];
     const maxViews = Math.max(1, ...plans.map((p) => p.views));
+
+    const statusCounts = { all: recentBookings.length, new: 0, trial: 0, advance: 0, completed: 0 };
+    for (const b of recentBookings) {
+      if (statusCounts[b.status] != null) statusCounts[b.status] += 1;
+    }
+    const visibleBookings = leadStatusFilter === 'all'
+      ? recentBookings
+      : recentBookings.filter((b) => b.status === leadStatusFilter);
 
     const barsHtml = plans
       .map((p) => {
@@ -395,14 +511,27 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
               </span>
             </div>
             <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill-book" style="width:${bookPct}%;"></div>
-              <div class="bar-fill-views" style="width:${Math.max(0, viewPct - bookPct)}%;"></div>
+              <div class="bar-fill-book" data-bar-w="${bookPct}"></div>
+              <div class="bar-fill-views" data-bar-w="${Math.max(0, viewPct - bookPct)}"></div>
             </div>
           </div>`;
       })
       .join('');
 
-    const leadsHtml = recentBookings.length
+    const filterBtnsHtml = [
+      { id: 'all', label: 'All' },
+      ...LEAD_STATUSES
+    ]
+      .map(
+        (st) => `
+        <button type="button" class="lead-filter-btn ${leadStatusFilter === st.id ? 'is-active' : ''}" data-lead-filter="${st.id}" aria-pressed="${leadStatusFilter === st.id}">
+          <span>${esc(st.label)}</span>
+          <span class="lead-count-pill">${statusCounts[st.id] || 0}</span>
+        </button>`
+      )
+      .join('');
+
+    const leadsHtml = visibleBookings.length
       ? `
         <div class="table-scroll">
           <table class="bookings-table">
@@ -416,12 +545,13 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
               </tr>
             </thead>
             <tbody>
-              ${recentBookings
+              ${visibleBookings
                 .map((b) => {
                   const cleanPhone = String(b.customer_phone || '').replace(/[^0-9]/g, '');
                   const replyLink = cleanPhone.length >= 10
                     ? `https://wa.me/${cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone}?text=${encodeURIComponent(`Namaste ${b.customer_name}, thank you for contacting Gorgeous Look Makeover regarding ${b.plan_name} on ${b.event_date}. Let us finalize your Ready-By timing.`)}`
                     : '';
+                  const noteDraft = `${b.customer_name} - ${b.plan_name}${Number(b.sider_count) > 0 ? ` (+${b.sider_count} siders)` : ''}`;
                   return `
                     <tr>
                       <td>
@@ -450,7 +580,8 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                       <td>
                         <div class="flex-row">
                           ${replyLink ? `<a class="btn btn-sage btn-sm" href="${replyLink}" target="_blank" rel="noopener noreferrer">Reply</a>` : ''}
-                          <button type="button" class="btn btn-danger btn-sm" data-del-booking="${b.id}">Delete</button>
+                          <button type="button" class="btn btn-ghost-light btn-sm" data-block-date="${esc(b.event_date)}" data-block-note="${esc(noteDraft)}">Mark Date</button>
+                          <button type="button" class="btn btn-danger btn-sm hold-confirm-btn" data-del-booking="${b.id}" aria-label="Hold to delete inquiry for ${esc(b.customer_name)}"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">Hold to Delete</span></button>
                         </div>
                       </td>
                     </tr>`;
@@ -459,7 +590,16 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             </tbody>
           </table>
         </div>`
-      : `<p class="t-muted mb-0">No bridal inquiries logged yet. Whenever a bride checks a date and taps Book Slot on WhatsApp, her details appear here automatically.</p>`;
+      : recentBookings.length
+        ? `<div class="empty-state-box">
+             <h3>No inquiries in this stage</h3>
+             <p>Switch back to All to inspect all ${recentBookings.length} logged bridal slot inquiries.</p>
+             <button type="button" class="btn btn-primary btn-sm" data-lead-filter="all">Show All Inquiries</button>
+           </div>`
+        : `<div class="empty-state-box">
+             <h3>No bridal inquiries logged yet</h3>
+             <p>Whenever a bride checks a date and taps Book Slot on WhatsApp, her details appear here automatically.</p>
+           </div>`;
 
     container.innerHTML = `
       <div class="kpi-grid">
@@ -496,31 +636,57 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       <div class="admin-panel-card">
         <div class="admin-panel-head">
           <h2>Incoming Bridal Slot Inquiries</h2>
-          <span class="t-sm t-muted">${recentBookings.length} recorded</span>
+          <span class="t-sm t-muted tabular">${visibleBookings.length} of ${recentBookings.length} shown</span>
         </div>
+        ${recentBookings.length ? `<div class="lead-filter-bar" role="group" aria-label="Filter inquiries by status">${filterBtnsHtml}</div>` : ''}
         ${leadsHtml}
       </div>
     `;
 
+    container.querySelectorAll('[data-bar-w]').forEach((el) => {
+      el.style.width = `${el.dataset.barW}%`;
+    });
+
     container.addEventListener('change', async (e) => {
       const sel = e.target.closest('[data-status-booking]');
       if (!sel) return;
+      const nextStatus = sel.value;
+      const targetId = Number(sel.dataset.statusBooking);
       try {
-        await apiFetch(`/api/v1/makeover-cms/bookings/${sel.dataset.statusBooking}`, {
+        await apiFetch(`/api/v1/makeover-cms/bookings/${targetId}`, {
           method: 'PATCH',
-          body: JSON.stringify({ status: sel.value })
+          body: JSON.stringify({ status: nextStatus })
         });
-        showAdminToast(`Lead updated to ${sel.value}.`);
+        const rec = state.recentBookings.find((x) => Number(x.id) === targetId);
+        if (rec) rec.status = nextStatus;
+        showAdminToast(`Lead updated to ${nextStatus}.`);
+        renderActiveTab();
       } catch (err) {
         showAdminToast(err.message);
       }
-    });
+    }, { signal });
 
-    container.addEventListener('click', async (e) => {
-      const delBtn = e.target.closest('[data-del-booking]');
-      if (!delBtn) return;
-      if (!window.confirm('Delete this bridal inquiry?')) return;
-      delBtn.disabled = true;
+    container.addEventListener('click', (e) => {
+      const flt = e.target.closest('[data-lead-filter]');
+      if (flt) {
+        leadStatusFilter = flt.dataset.leadFilter;
+        renderActiveTab();
+        return;
+      }
+      const blk = e.target.closest('[data-block-date]');
+      if (blk) {
+        prefillDateDraft = {
+          event_date: blk.dataset.blockDate || '',
+          note: blk.dataset.blockNote || ''
+        };
+        if (typeof rootEl._switchAdminTab === 'function') {
+          rootEl._switchAdminTab('dates');
+          showAdminToast(`Loaded ${prefillDateDraft.event_date} into Slot Calendar.`);
+        }
+      }
+    }, { signal });
+
+    attachHoldToConfirm(container, '[data-del-booking]', async (delBtn) => {
       try {
         await apiFetch(`/api/v1/makeover-cms/bookings/${delBtn.dataset.delBooking}`, { method: 'DELETE' });
         showAdminToast('Lead removed.');
@@ -529,10 +695,10 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         showAdminToast(err.message);
         delBtn.disabled = false;
       }
-    });
+    }, signal);
   }
 
-  function renderPlansTab(container) {
+  function renderPlansTab(container, signal) {
     const { plans } = state;
     const editing = editingPlanId ? plans.find((p) => p.id === editingPlanId) : null;
 
@@ -597,7 +763,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                   </div>
                   <div class="cms-item-actions">
                     <button type="button" class="btn btn-ghost-light btn-sm" data-edit-plan="${esc(p.id)}">Edit</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-plan="${esc(p.id)}">Delete</button>
+                    <button type="button" class="btn btn-danger btn-sm hold-confirm-btn" data-del-plan="${esc(p.id)}" aria-label="Hold to delete package"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">Hold to Delete</span></button>
                   </div>
                 </div>`
               )
@@ -611,7 +777,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     if (cancelBtn) {
       cancelBtn.addEventListener('click', () => {
         editingPlanId = null;
-        renderPlansTab(container);
+        renderActiveTab();
       });
     }
 
@@ -650,31 +816,28 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       }
     });
 
-    container.addEventListener('click', async (e) => {
+    container.addEventListener('click', (e) => {
       const ed = e.target.closest('[data-edit-plan]');
       if (ed) {
         editingPlanId = ed.dataset.editPlan;
-        renderPlansTab(container);
-        return;
+        renderActiveTab();
       }
-      const del = e.target.closest('[data-del-plan]');
-      if (del) {
-        if (!window.confirm('Delete this package from the live website?')) return;
-        del.disabled = true;
-        try {
-          await apiFetch(`/api/v1/makeover-cms/plans/${encodeURIComponent(del.dataset.delPlan)}`, { method: 'DELETE' });
-          if (editingPlanId === del.dataset.delPlan) editingPlanId = null;
-          showAdminToast('Package deleted.');
-          await loadAndRenderDashboard();
-        } catch (err) {
-          showAdminToast(err.message);
-          del.disabled = false;
-        }
+    }, { signal });
+
+    attachHoldToConfirm(container, '[data-del-plan]', async (del) => {
+      try {
+        await apiFetch(`/api/v1/makeover-cms/plans/${encodeURIComponent(del.dataset.delPlan)}`, { method: 'DELETE' });
+        if (editingPlanId === del.dataset.delPlan) editingPlanId = null;
+        showAdminToast('Package deleted.');
+        await loadAndRenderDashboard();
+      } catch (err) {
+        showAdminToast(err.message);
+        del.disabled = false;
       }
-    });
+    }, signal);
   }
 
-  function renderOfferAddonsTab(container) {
+  function renderOfferAddonsTab(container, signal) {
     const { offer, plans, addons } = state;
     let liveActive = Boolean(offer.active);
     const editAddon = editingAddonId ? addons.find((a) => a.id === editingAddonId) : null;
@@ -768,7 +931,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                   </div>
                   <div class="cms-item-actions">
                     <button type="button" class="btn btn-ghost-light btn-sm" data-edit-addon="${esc(a.id)}">Edit</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-addon="${esc(a.id)}">Delete</button>
+                    <button type="button" class="btn btn-danger btn-sm hold-confirm-btn" data-del-addon="${esc(a.id)}" aria-label="Hold to delete add-on"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">Hold to Delete</span></button>
                   </div>
                 </div>`
               )
@@ -783,7 +946,8 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     const previewList = container.querySelector('#offer-price-preview');
 
     function syncPreview() {
-      const pct = liveActive ? Math.max(0, Math.min(75, Number(pctInput.value || 0))) : 0;
+      const rawPct = Number(pctInput.value);
+      const pct = liveActive && Number.isFinite(rawPct) ? Math.max(0, Math.min(75, Math.round(rawPct))) : 0;
       previewList.innerHTML = plans
         .map((p) => {
           const finalP = pct > 0 ? Math.round((p.price * (100 - pct)) / 100) : p.price;
@@ -793,7 +957,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                 <strong>${esc(p.name)}</strong>
                 <div class="t-xs t-muted">Base: ${formatINR(p.price)}</div>
               </div>
-              <div style="text-align:right;">
+              <div class="text-right">
                 <strong class="t-mulberry t-base">${formatINR(finalP)}</strong>
                 <div class="t-xs t-sage">${pct > 0 ? `-${pct}% live` : 'Regular rate'}</div>
               </div>
@@ -840,7 +1004,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     if (cancelAd) {
       cancelAd.addEventListener('click', () => {
         editingAddonId = null;
-        renderOfferAddonsTab(container);
+        renderActiveTab();
       });
     }
 
@@ -870,32 +1034,32 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       }
     });
 
-    container.addEventListener('click', async (e) => {
+    container.addEventListener('click', (e) => {
       const ed = e.target.closest('[data-edit-addon]');
       if (ed) {
         editingAddonId = ed.dataset.editAddon;
-        renderOfferAddonsTab(container);
-        return;
+        renderActiveTab();
       }
-      const del = e.target.closest('[data-del-addon]');
-      if (del) {
-        if (!window.confirm('Remove this styling add-on?')) return;
-        del.disabled = true;
-        try {
-          await apiFetch(`/api/v1/makeover-cms/addons/${encodeURIComponent(del.dataset.delAddon)}`, { method: 'DELETE' });
-          if (editingAddonId === del.dataset.delAddon) editingAddonId = null;
-          showAdminToast('Add-on removed.');
-          await loadAndRenderDashboard();
-        } catch (err) {
-          showAdminToast(err.message);
-          del.disabled = false;
-        }
+    }, { signal });
+
+    attachHoldToConfirm(container, '[data-del-addon]', async (del) => {
+      try {
+        await apiFetch(`/api/v1/makeover-cms/addons/${encodeURIComponent(del.dataset.delAddon)}`, { method: 'DELETE' });
+        if (editingAddonId === del.dataset.delAddon) editingAddonId = null;
+        showAdminToast('Add-on removed.');
+        await loadAndRenderDashboard();
+      } catch (err) {
+        showAdminToast(err.message);
+        del.disabled = false;
       }
-    });
+    }, signal);
   }
 
-  function renderDatesTab(container) {
+  function renderDatesTab(container, signal) {
     const { bookedDates } = state;
+    const draftDate = prefillDateDraft ? prefillDateDraft.event_date : '';
+    const draftNote = prefillDateDraft ? prefillDateDraft.note : '';
+    prefillDateDraft = null;
 
     container.innerHTML = `
       <div class="admin-split">
@@ -910,7 +1074,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             <div class="form-block field-row-2 mb-2">
               <div>
                 <label class="form-label" for="dt-val">Wedding Date *</label>
-                <input class="text-input" id="dt-val" type="date" min="${todayISO()}" required />
+                <input class="text-input" id="dt-val" type="date" min="${todayISO()}" value="${esc(draftDate)}" required />
               </div>
               <div>
                 <label class="form-label" for="dt-status">Slot Status *</label>
@@ -922,7 +1086,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             </div>
             <div class="form-block mb-3">
               <label class="form-label" for="dt-note">Private Bride Note (Admin Only)</label>
-              <input class="text-input" id="dt-note" placeholder="Bride name, time, and sider count" />
+              <input class="text-input" id="dt-note" value="${esc(draftNote)}" placeholder="Bride name, time, and sider count" />
             </div>
             <button type="submit" class="btn btn-primary" id="dt-save-btn">Save Slot Status</button>
           </form>
@@ -950,7 +1114,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                       </div>`
                     )
                     .join('')
-                : `<p class="t-muted mb-0">All upcoming dates currently show as Open on the public Bridal Booking page.</p>`
+                : `<div class="empty-state-box"><h3>All dates currently open</h3><p>Mark a busy wedding date on the left to update live availability on the Booking page.</p></div>`
             }
           </div>
         </div>
@@ -992,10 +1156,10 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         showAdminToast(err.message);
         btn.disabled = false;
       }
-    });
+    }, { signal });
   }
 
-  function renderMediaTab(container) {
+  function renderMediaTab(container, signal) {
     const { media } = state;
     const editing = editingMediaId ? media.find((m) => m.id === editingMediaId) : null;
     const filteredMedia = mediaSlotFilter === 'all' ? media : media.filter((m) => m.slot === mediaSlotFilter);
@@ -1003,7 +1167,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
     container.innerHTML = `
       <div class="admin-panel-card">
         <div class="admin-panel-head">
-          <h2>${editing ? 'Edit / Replace Lookbook Photo' : 'Upload Real Bride Photo to Home, About Us, or Lookbook'}</h2>
+          <h2>${editing ? 'Edit / Replace Lookbook Photo' : 'Upload Bride Photo to Home, About Us, or Lookbook'}</h2>
           ${editing ? '<button type="button" class="btn btn-ghost-light btn-sm" id="media-cancel-edit">Upload New Photo Instead</button>' : ''}
         </div>
         <form id="adm-media-form">
@@ -1039,14 +1203,14 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
           <div class="form-block mb-2">
             <label class="form-label" for="mf-file">${editing ? 'Replace Photo File (Optional)' : 'Choose Photo From Phone or PC *'}</label>
             <label class="upload-drop" for="mf-file">
-              <input id="mf-file" type="file" accept="image/*" style="display:none;" />
+              <input id="mf-file" type="file" accept="image/*" class="sr-only-input" />
               <strong id="mf-file-status" class="t-sm">Tap to choose a photo (auto-compressed to WebP under 220 KB)</strong>
               <img id="mf-preview" class="upload-preview-img" src="${editing ? esc(editing.src) : ''}" ${editing ? '' : 'hidden'} alt="Selected preview" />
             </label>
           </div>
 
           <div class="flex-between">
-            <label class="flex-row t-sm" style="cursor:pointer;">
+            <label class="flex-row t-sm is-clickable">
               <input type="checkbox" id="mf-wide" ${editing && editing.wide ? 'checked' : ''} />
               <span>Span wide (2 columns) inside Bridal Lookbook</span>
             </label>
@@ -1075,31 +1239,39 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         </div>
 
         <div class="media-admin-grid">
-          ${filteredMedia
-            .map(
-              (m) => `
-              <article class="media-admin-card">
-                <div class="media-admin-thumb">
-                  <img src="${esc(m.src)}" alt="${esc(m.title)}" loading="lazy" />
-                  <span class="media-slot-badge">${esc(SLOT_LABELS[m.slot] || m.slot)}</span>
-                </div>
-                <div class="media-admin-body">
-                  <div>
-                    <strong class="t-sm">${esc(m.title)}</strong>
-                    <div class="t-xs t-muted">${esc(m.category)} - ${esc(m.location)}</div>
-                  </div>
-                  <div class="cms-item-actions mt-1">
-                    <button type="button" class="btn btn-ghost-light btn-sm" data-edit-media="${esc(m.id)}">Edit / Replace</button>
-                    ${
-                      m.slot === 'gallery' || m.slot === 'home_hero'
-                        ? `<button type="button" class="btn btn-danger btn-sm" data-del-media="${esc(m.id)}">Remove</button>`
-                        : ''
-                    }
-                  </div>
-                </div>
-              </article>`
-            )
-            .join('')}
+          ${
+            filteredMedia.length
+              ? filteredMedia
+                  .map(
+                    (m) => `
+                    <article class="media-admin-card">
+                      <div class="media-admin-thumb">
+                        <img src="${esc(m.src)}" alt="${esc(m.title)}" loading="lazy" />
+                        <span class="media-slot-badge">${esc(SLOT_LABELS[m.slot] || m.slot)}</span>
+                      </div>
+                      <div class="media-admin-body">
+                        <div>
+                          <strong class="t-sm">${esc(m.title)}</strong>
+                          <div class="t-xs t-muted">${esc(m.category)} - ${esc(m.location)}</div>
+                        </div>
+                        <div class="cms-item-actions mt-1">
+                          <button type="button" class="btn btn-ghost-light btn-sm" data-edit-media="${esc(m.id)}">Edit / Replace</button>
+                          ${
+                            m.slot === 'gallery' || m.slot === 'home_hero'
+                              ? `<button type="button" class="btn btn-danger btn-sm hold-confirm-btn" data-del-media="${esc(m.id)}" aria-label="Hold to remove photo"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">Hold to Remove</span></button>`
+                              : ''
+                          }
+                        </div>
+                      </div>
+                    </article>`
+                  )
+                  .join('')
+              : `<div class="empty-state-box">
+                   <h3>No photos in this slot</h3>
+                   <p>Upload a new studio photo above or switch back to All to see every live portrait.</p>
+                   <button type="button" class="btn btn-primary btn-sm" data-mslot="all">Show All Photos</button>
+                 </div>`
+          }
         </div>
       </div>
     `;
@@ -1109,7 +1281,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       cancelEdit.addEventListener('click', () => {
         editingMediaId = null;
         pendingImageData = '';
-        renderMediaTab(container);
+        renderActiveTab();
       });
     }
 
@@ -1166,38 +1338,35 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       }
     });
 
-    container.addEventListener('click', async (e) => {
+    container.addEventListener('click', (e) => {
       const mf = e.target.closest('[data-mslot]');
       if (mf) {
         mediaSlotFilter = mf.dataset.mslot;
-        renderMediaTab(container);
+        renderActiveTab();
         return;
       }
       const ed = e.target.closest('[data-edit-media]');
       if (ed) {
         editingMediaId = ed.dataset.editMedia;
         pendingImageData = '';
-        renderMediaTab(container);
+        renderActiveTab();
         window.scrollTo({ top: 180, behavior: 'smooth' });
-        return;
       }
-      const del = e.target.closest('[data-del-media]');
-      if (del) {
-        if (!window.confirm('Remove this photo from the website?')) return;
-        del.disabled = true;
-        try {
-          await apiFetch(`/api/v1/makeover-cms/media/${encodeURIComponent(del.dataset.delMedia)}`, { method: 'DELETE' });
-          showAdminToast('Photo removed.');
-          await loadAndRenderDashboard();
-        } catch (err) {
-          showAdminToast(err.message);
-          del.disabled = false;
-        }
+    }, { signal });
+
+    attachHoldToConfirm(container, '[data-del-media]', async (del) => {
+      try {
+        await apiFetch(`/api/v1/makeover-cms/media/${encodeURIComponent(del.dataset.delMedia)}`, { method: 'DELETE' });
+        showAdminToast('Photo removed.');
+        await loadAndRenderDashboard();
+      } catch (err) {
+        showAdminToast(err.message);
+        del.disabled = false;
       }
-    });
+    }, signal);
   }
 
-  function renderReviewsSettingsTab(container) {
+  function renderReviewsSettingsTab(container, signal) {
     const { reviews, studio } = state;
 
     container.innerHTML = `
@@ -1206,7 +1375,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
           <div class="admin-panel-head">
             <h2>Add Verified Bride Review</h2>
           </div>
-          <p class="t-sm t-muted mb-2">Only real reviews you add here appear on the website. Leave empty to show studio details instead.</p>
+          <p class="t-sm t-muted mb-2">Only verified client reviews you add here appear on the website. Leave empty to show studio details instead.</p>
           <form id="adm-rev-form">
             <div class="form-block field-row-2 mb-2">
               <div>
@@ -1220,7 +1389,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             </div>
             <div class="form-block mb-2">
               <label class="form-label" for="rv-quote">Review Quote *</label>
-              <textarea class="text-area" id="rv-quote" required placeholder="Paste the client's real WhatsApp review"></textarea>
+              <textarea class="text-area" id="rv-quote" required placeholder="Paste the client's verified WhatsApp review"></textarea>
             </div>
             <button type="submit" class="btn btn-primary" id="rv-save-btn">Publish Review</button>
           </form>
@@ -1237,11 +1406,11 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
                           <div class="t-xs t-mulberry t-semi">${esc(r.event_type)}</div>
                           <div class="t-sm t-muted mt-1">"${esc(r.quote)}"</div>
                         </div>
-                        <button type="button" class="btn btn-danger btn-sm" data-del-rev="${esc(r.id)}">Remove</button>
+                        <button type="button" class="btn btn-danger btn-sm hold-confirm-btn" data-del-rev="${esc(r.id)}" aria-label="Hold to remove review"><span class="hold-fill" aria-hidden="true"></span><span class="hold-label">Hold to Remove</span></button>
                       </div>`
                     )
                     .join('')
-                : `<p class="t-sm t-muted mb-0">No client reviews published yet.</p>`
+                : `<div class="empty-state-box"><h3>No client reviews published yet</h3><p>Add a verified WhatsApp review above to display testimonials on Home and About.</p></div>`
             }
           </div>
         </div>
@@ -1285,6 +1454,10 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
               <label class="form-label" for="st-city">Studio Address</label>
               <input class="text-input" id="st-city" value="${esc(studio.city)}" required />
             </div>
+            <div class="form-block mb-2">
+              <label class="form-label" for="st-ig">Official Instagram URL</label>
+              <input class="text-input" id="st-ig" value="${esc(studio.instagram || '')}" placeholder="https://www.instagram.com/gl_makeover_/" />
+            </div>
             <div class="form-block mb-3">
               <label class="form-label" for="st-maps">Google Maps Link</label>
               <input class="text-input" id="st-maps" value="${esc(studio.mapsUrl)}" />
@@ -1318,10 +1491,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
       }
     });
 
-    container.addEventListener('click', async (e) => {
-      const del = e.target.closest('[data-del-rev]');
-      if (!del) return;
-      del.disabled = true;
+    attachHoldToConfirm(container, '[data-del-rev]', async (del) => {
       try {
         await apiFetch(`/api/v1/makeover-cms/reviews/${encodeURIComponent(del.dataset.delRev)}`, { method: 'DELETE' });
         showAdminToast('Review removed.');
@@ -1330,7 +1500,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
         showAdminToast(err.message);
         del.disabled = false;
       }
-    });
+    }, signal);
 
     container.querySelector('#adm-studio-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1348,6 +1518,7 @@ export async function mountAdminApp(rootEl, { onDataChanged } = {}) {
             siderPrice: Number(container.querySelector('#st-sider').value || 2500),
             city: container.querySelector('#st-city').value.trim(),
             hours: container.querySelector('#st-hours').value.trim(),
+            instagram: container.querySelector('#st-ig').value.trim(),
             mapsUrl: container.querySelector('#st-maps').value.trim()
           })
         });
