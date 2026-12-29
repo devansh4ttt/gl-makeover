@@ -1,12 +1,12 @@
 /* ==========================================================================
    Gorgeous Look Makeover (G L Makeover), Manhari, Farrukhabad
-   Hardened Cloudflare Worker + D1 Backend (v2.2)
+   Hardened Cloudflare Worker + D1 Backend (v2.3)
    Verified studio bridal portfolio metadata, zero fake reviews, zero dead links,
    same-origin /api/v1/* API, HMAC-SHA256 HttpOnly sessions, timingSafeEqual,
    server-side pricing, Bridal Slot Calendar, and edge-cached /m/:id media.
    ========================================================================== */
 
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const COOKIE_NAME = '__Host-gl_adm';
 const DEV_COOKIE_NAME = 'gl_adm';
 const SESSION_TTL_SEC = 60 * 60 * 12;
